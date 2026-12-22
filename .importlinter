@@ -1,0 +1,40 @@
+[importlinter]
+root_package = src
+
+[importlinter:contract:contracts_zero_internal_imports]
+name = Contracts have zero internal imports
+type = forbidden
+source_modules =
+    src.contracts
+forbidden_modules =
+    src.config
+    src.data_gen
+    src.migrations
+    src.benchmarks
+    src.app
+
+[importlinter:contract:layered_architecture]
+name = Layered architecture
+type = layers
+layers =
+    src.app
+    src.benchmarks : src.migrations
+    src.data_gen
+    src.config
+    src.contracts
+
+[importlinter:contract:benchmarks_isolated_from_app]
+name = Benchmarks isolated from app
+type = forbidden
+source_modules =
+    src.benchmarks
+forbidden_modules =
+    src.app
+
+[importlinter:contract:migrations_isolated_from_benchmarks]
+name = Migrations isolated from benchmarks
+type = forbidden
+source_modules =
+    src.migrations
+forbidden_modules =
+    src.benchmarks

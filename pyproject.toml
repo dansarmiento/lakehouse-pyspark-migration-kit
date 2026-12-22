@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lakehouse-pyspark-migration-kit"
+version = "0.1.0"
+description = "Local-first PySpark/Delta migration, parity verification, and Lakebase analytics kit."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pyspark>=3.5.3,<3.6",
+    "delta-spark>=3.2.1,<3.4",
+    "duckdb",
+    "pydantic>=2",
+    "pydantic-settings",
+    "fastapi",
+    "uvicorn",
+    "psycopg[binary,pool]",
+    "numpy",
+    "pyarrow",
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "basedpyright",
+    "import-linter",
+    "pytest",
+    "httpx",
+    "playwright",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+include = ["src", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "live: live OpenJDK 17 Spark/Delta or PostgreSQL 17 runtime probes",
+]

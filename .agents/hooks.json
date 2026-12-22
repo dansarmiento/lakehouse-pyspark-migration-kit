@@ -1,0 +1,44 @@
+{
+  "shell-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "python3 -c 'import json, re, sys; d = json.load(sys.stdin); cmd = str((d.get(\"toolCall\") or {}).get(\"args\", {}).get(\"CommandLine\", \"\")); rules = [(r\"\\bsudo\\b\", \"sudo is prohibited\"), (r\"\\bsysctl\\b\", \"sysctl is prohibited\"), (r\"\\bdocker\\s+(?:compose\\s+)?restart\\b\", \"docker restart is prohibited\"), (r\"\\bbrew\\s+services\\s+restart\\b\", \"brew services restart is prohibited\"), (r\"databricks-local-platform-mirror|databricks-hls-prior-auth-agent|ClinicalPrism|ClinicalFinanceAnalytics\", \"sibling repository access or mutation is prohibited\")]; hit = next((msg for pat, msg in rules if re.search(pat, cmd)), None); print(json.dumps({\"decision\": \"deny\", \"reason\": f\"shell-guard: {hit}\"} if hit else {\"decision\": \"allow\"}))'"
+          }
+        ]
+      }
+    ]
+  },
+  "data-leakage-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "python3 -c 'import json, re, sys; d = json.load(sys.stdin); args = (d.get(\"toolCall\") or {}).get(\"args\", {}) or {}; parts = [str(args.get(k, \"\")) for k in (\"Content\", \"Replacement\", \"CodeContent\")]; parts += [str(e.get(\"Replacement\", \"\")) for e in (args.get(\"Edits\") or []) if isinstance(e, dict)]; parts += [str(e.get(\"ReplacementContent\", \"\")) for e in (args.get(\"ReplacementChunks\") or []) if isinstance(e, dict)]; text = \"\\n\".join(parts); rules = [(r\"file:[/]{3}(?:Users|home)[/]\", \"file:// home URI is prohibited\"), (r\"(?<![A-Za-z0-9_])[/](?:Users|home)[/][A-Za-z0-9._-]+[/]\", \"concrete user home path is prohibited\"), (r\"(?<![A-Za-z0-9_])(?:sk[-][A-Za-z0-9_-]{4,}|AI[z]a[0-9A-Za-z_-]{4,}|da[p]i[0-9A-Za-z_-]{4,})\", \"secret token prefix is prohibited\"), (r\"[A-Za-z0-9.-]+\\.cloud\\.databricks\\.com\", \"Databricks workspace URL is prohibited\")]; hit = next((msg for pat, msg in rules if re.search(pat, text)), None); print(json.dumps({\"decision\": \"deny\", \"reason\": f\"data-leakage-guard: {hit}\"} if hit else {\"decision\": \"allow\"}))'"
+          }
+        ]
+      }
+    ]
+  },
+  "contract-immutability-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "python3 -c 'import json, sys; d = json.load(sys.stdin); args = (d.get(\"toolCall\") or {}).get(\"args\", {}) or {}; raw = str(args.get(\"Path\") or args.get(\"TargetFile\") or \"\").replace(\"\\\\\", \"/\"); frozen_files = (\"pyproject.toml\", \"uv.lock\", \".importlinter\", \".agents/hooks.json\"); blocked = (\"/src/contracts/\" in raw or raw.startswith(\"src/contracts/\") or any(raw == f or raw.endswith(\"/\" + f) for f in frozen_files)); print(json.dumps({\"decision\": \"deny\", \"reason\": \"contract-immutability-guard: target is a frozen M0 fence\"} if blocked else {\"decision\": \"allow\"}))'"
+          }
+        ]
+      }
+    ]
+  }
+}
