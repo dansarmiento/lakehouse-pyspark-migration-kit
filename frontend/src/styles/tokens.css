@@ -1,0 +1,163 @@
+/* Material 3 Expressive Design Tokens
+ * Seed: #0f6e7a | Variant: expressive | Contrast: 0.0
+ * Generated deterministically from HCT via @material/material-color-utilities
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Color Roles (Dark) */
+  --md-sys-color-surface: #0d1418;
+  --md-sys-color-surface-dim: #0d1418;
+  --md-sys-color-surface-bright: #323a3e;
+  --md-sys-color-surface-container-lowest: #080f13;
+  --md-sys-color-surface-container-low: #151d20;
+  --md-sys-color-surface-container: #192124;
+  --md-sys-color-surface-container-high: #232b2f;
+  --md-sys-color-surface-container-highest: #2e363a;
+  --md-sys-color-on-surface: #dce4e8;
+  --md-sys-color-on-surface-variant: #bac9d0;
+  --md-sys-color-surface-variant: #3b494f;
+  --md-sys-color-background: #0d1418;
+  --md-sys-color-on-background: #dce4e8;
+  --md-sys-color-inverse-surface: #dce4e8;
+  --md-sys-color-inverse-on-surface: #2a3235;
+  --md-sys-color-inverse-primary: #755b00;
+  --md-sys-color-primary: #e7c261;
+  --md-sys-color-on-primary: #3e2e00;
+  --md-sys-color-primary-container: #594400;
+  --md-sys-color-on-primary-container: #ffdf91;
+  --md-sys-color-secondary: #cec0e8;
+  --md-sys-color-on-secondary: #352b4b;
+  --md-sys-color-secondary-container: #4b4163;
+  --md-sys-color-on-secondary-container: #e9ddff;
+  --md-sys-color-tertiary: #93cfe8;
+  --md-sys-color-on-tertiary: #003544;
+  --md-sys-color-tertiary-container: #004d62;
+  --md-sys-color-on-tertiary-container: #b9eaff;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-outline: #84939a;
+  --md-sys-color-outline-variant: #3b494f;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  /* M3 Expressive Shape Scale */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 24px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* Offline System Typography & Tabular Numerals */
+  --md-sys-typescale-font-plain: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --md-sys-typescale-font-brand: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --md-sys-typescale-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --md-sys-typescale-font-variant-numeric: tabular-nums;
+  --md-sys-typescale-display-large-size: 3.5625rem;
+  --md-sys-typescale-display-large-line-height: 4rem;
+  --md-sys-typescale-display-large-weight: 400;
+  --md-sys-typescale-display-large-tracking: -0.0156rem;
+  --md-sys-typescale-display-medium-size: 2.8125rem;
+  --md-sys-typescale-display-medium-line-height: 3.25rem;
+  --md-sys-typescale-display-medium-weight: 400;
+  --md-sys-typescale-display-medium-tracking: 0rem;
+  --md-sys-typescale-display-small-size: 2.25rem;
+  --md-sys-typescale-display-small-line-height: 2.75rem;
+  --md-sys-typescale-display-small-weight: 400;
+  --md-sys-typescale-display-small-tracking: 0rem;
+  --md-sys-typescale-headline-large-size: 2rem;
+  --md-sys-typescale-headline-large-line-height: 2.5rem;
+  --md-sys-typescale-headline-large-weight: 500;
+  --md-sys-typescale-headline-large-tracking: 0rem;
+  --md-sys-typescale-headline-medium-size: 1.75rem;
+  --md-sys-typescale-headline-medium-line-height: 2.25rem;
+  --md-sys-typescale-headline-medium-weight: 500;
+  --md-sys-typescale-headline-medium-tracking: 0rem;
+  --md-sys-typescale-headline-small-size: 1.5rem;
+  --md-sys-typescale-headline-small-line-height: 2rem;
+  --md-sys-typescale-headline-small-weight: 500;
+  --md-sys-typescale-headline-small-tracking: 0rem;
+  --md-sys-typescale-title-large-size: 1.375rem;
+  --md-sys-typescale-title-large-line-height: 1.75rem;
+  --md-sys-typescale-title-large-weight: 500;
+  --md-sys-typescale-title-large-tracking: 0rem;
+  --md-sys-typescale-title-medium-size: 1rem;
+  --md-sys-typescale-title-medium-line-height: 1.5rem;
+  --md-sys-typescale-title-medium-weight: 600;
+  --md-sys-typescale-title-medium-tracking: 0.0094rem;
+  --md-sys-typescale-title-small-size: 0.875rem;
+  --md-sys-typescale-title-small-line-height: 1.25rem;
+  --md-sys-typescale-title-small-weight: 600;
+  --md-sys-typescale-title-small-tracking: 0.0063rem;
+  --md-sys-typescale-body-large-size: 1rem;
+  --md-sys-typescale-body-large-line-height: 1.5rem;
+  --md-sys-typescale-body-large-weight: 400;
+  --md-sys-typescale-body-large-tracking: 0.0313rem;
+  --md-sys-typescale-body-medium-size: 0.875rem;
+  --md-sys-typescale-body-medium-line-height: 1.25rem;
+  --md-sys-typescale-body-medium-weight: 400;
+  --md-sys-typescale-body-medium-tracking: 0.0156rem;
+  --md-sys-typescale-body-small-size: 0.75rem;
+  --md-sys-typescale-body-small-line-height: 1rem;
+  --md-sys-typescale-body-small-weight: 400;
+  --md-sys-typescale-body-small-tracking: 0.025rem;
+  --md-sys-typescale-label-large-size: 0.875rem;
+  --md-sys-typescale-label-large-line-height: 1.25rem;
+  --md-sys-typescale-label-large-weight: 500;
+  --md-sys-typescale-label-large-tracking: 0.0063rem;
+  --md-sys-typescale-label-medium-size: 0.75rem;
+  --md-sys-typescale-label-medium-line-height: 1rem;
+  --md-sys-typescale-label-medium-weight: 500;
+  --md-sys-typescale-label-medium-tracking: 0.0313rem;
+  --md-sys-typescale-label-small-size: 0.6875rem;
+  --md-sys-typescale-label-small-line-height: 1rem;
+  --md-sys-typescale-label-small-weight: 500;
+  --md-sys-typescale-label-small-tracking: 0.0313rem;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Color Roles (Light) */
+  --md-sys-color-surface: #f3faff;
+  --md-sys-color-surface-dim: #d3dbe0;
+  --md-sys-color-surface-bright: #f3faff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #edf5f9;
+  --md-sys-color-surface-container: #e7eff4;
+  --md-sys-color-surface-container-high: #e1e9ee;
+  --md-sys-color-surface-container-highest: #dce4e8;
+  --md-sys-color-on-surface: #151d20;
+  --md-sys-color-on-surface-variant: #3b494f;
+  --md-sys-color-surface-variant: #d6e5ed;
+  --md-sys-color-background: #f3faff;
+  --md-sys-color-on-background: #151d20;
+  --md-sys-color-inverse-surface: #2a3235;
+  --md-sys-color-inverse-on-surface: #eaf2f7;
+  --md-sys-color-inverse-primary: #e7c261;
+  --md-sys-color-primary: #755b00;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdf91;
+  --md-sys-color-on-primary-container: #594400;
+  --md-sys-color-secondary: #63597c;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e9ddff;
+  --md-sys-color-on-secondary-container: #4b4163;
+  --md-sys-color-tertiary: #25667b;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #b9eaff;
+  --md-sys-color-on-tertiary-container: #004d62;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-outline: #6b7980;
+  --md-sys-color-outline-variant: #bac9d0;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+}

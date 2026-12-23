@@ -1,0 +1,47 @@
+bundle:
+  name: lakehouse-pyspark-migration-kit
+
+include:
+  - resources/*.yml
+
+variables:
+  app_name:
+    description: "Databricks App name (lowercase alphanumeric and hyphens, max 30 characters)."
+    default: "lakehouse-migration-kit"
+  catalog:
+    description: "Target Unity Catalog catalog for the RCM/OMOP medallion pipeline."
+    default: "healthcare_lakehouse"
+  schema:
+    description: "Target Unity Catalog schema for the RCM/OMOP medallion pipeline."
+    default: "rcm_omop_medallion"
+  lakebase_project:
+    description: "Lakebase Autoscaling project identifier."
+    default: "lakehouse-migration-kit"
+  lakebase_branch:
+    description: "Lakebase Autoscaling branch identifier."
+    default: "production"
+  lakebase_db:
+    description: "Lakebase Autoscaling PostgreSQL 17 database name."
+    default: "lakehouse_apps"
+
+targets:
+  dev_free_edition:
+    default: true
+    mode: development
+    workspace:
+      root_path: "~/.bundle/${bundle.name}/${bundle.target}"
+    variables:
+      app_name: "lhk-${workspace.current_user.domain_friendly_name}"
+      catalog: "workspace"
+      schema: "rcm_omop_dev"
+      lakebase_branch: "dev"
+
+  prod_enterprise:
+    mode: production
+    workspace:
+      root_path: "~/.bundle/${bundle.name}/${bundle.target}"
+    variables:
+      app_name: "lakehouse-migration-kit"
+      catalog: "healthcare_lakehouse"
+      schema: "rcm_omop_medallion"
+      lakebase_branch: "production"

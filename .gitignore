@@ -39,3 +39,5 @@ build/
 
 # macOS
 .DS_Store
+frontend/node_modules/
+src/app/static/

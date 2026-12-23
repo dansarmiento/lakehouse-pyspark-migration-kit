@@ -1,0 +1,19 @@
+command: ["sh", "-c", "exec uvicorn src.app.api:app --host 0.0.0.0 --port ${DATABRICKS_APP_PORT:-8000}"]
+
+env:
+  - name: LAKEHOUSE_ENV
+    value: "databricks"
+  - name: APP_HOST
+    value: "0.0.0.0"
+  - name: LAKEBASE_AUTH_MODE
+    value: "oauth_token_pool"
+  - name: LAKEBASE_DB
+    value: "lakehouse_apps"
+  - name: DELTA_WAREHOUSE_ROOT
+    value: "data/delta_warehouse"
+  - name: SPARK_DRIVER_MEMORY
+    value: "4g"
+  - name: SPARK_SHUFFLE_PARTITIONS
+    value: "32"
+  - name: MLFLOW_TRACKING_URI
+    value: "databricks"

@@ -1,1 +1,81 @@
-"""Application layer with OBO identity resolution and Lakebase persistence."""
+"""Application layer: FastAPI workbench, OBO identity, Lakebase persistence, and DuckDB service."""
+
+from __future__ import annotations
+
+from src.app.analytics_service import (
+    BenchmarkSummaryResponse,
+    Co45UnderpaymentQueryResponse,
+    LakehouseAnalyticsService,
+    OmopCohortQueryResponse,
+    ParityOverviewResponse,
+    RcmCloseQueryResponse,
+    SanitizedExplainPlan,
+)
+from src.app.api import (
+    CreateLakebaseRecordRequest,
+    DeleteLakebaseRecordResponse,
+    HealthResponse,
+    LakebaseRecordListResponse,
+    LocalPersonaSummary,
+    PrincipalResponse,
+    ScenarioExplainPlansResponse,
+    app,
+    create_app,
+)
+from src.app.identity import (
+    LOCAL_DEV_PERSONAS,
+    AuthenticationError,
+    AuthorizationError,
+    DatabricksOboIdentityResolver,
+    LocalDevMockIdentityResolver,
+    LocalPersonaPreset,
+    PrincipalScope,
+    ScopeRegistry,
+    build_identity_resolver,
+    enforce_clinic_payer_scope,
+)
+from src.app.lakebase import (
+    DatabricksOAuthM2MTokenProvider,
+    InMemoryLakebaseRepository,
+    LakebasePostgresRepository,
+    OAuthToken,
+    OAuthTokenManager,
+    OAuthTokenProvider,
+    build_lakebase_repository,
+)
+
+__all__ = [
+    "LOCAL_DEV_PERSONAS",
+    "AuthenticationError",
+    "AuthorizationError",
+    "BenchmarkSummaryResponse",
+    "Co45UnderpaymentQueryResponse",
+    "CreateLakebaseRecordRequest",
+    "DatabricksOAuthM2MTokenProvider",
+    "DatabricksOboIdentityResolver",
+    "DeleteLakebaseRecordResponse",
+    "HealthResponse",
+    "InMemoryLakebaseRepository",
+    "LakebasePostgresRepository",
+    "LakebaseRecordListResponse",
+    "LakehouseAnalyticsService",
+    "LocalDevMockIdentityResolver",
+    "LocalPersonaPreset",
+    "LocalPersonaSummary",
+    "OAuthToken",
+    "OAuthTokenManager",
+    "OAuthTokenProvider",
+    "OmopCohortQueryResponse",
+    "ParityOverviewResponse",
+    "PrincipalResponse",
+    "PrincipalScope",
+    "RcmCloseQueryResponse",
+    "SanitizedExplainPlan",
+    "ScenarioExplainPlansResponse",
+    "ScopeRegistry",
+    "app",
+    "build_identity_resolver",
+    "build_lakebase_repository",
+    "create_app",
+    "enforce_clinic_payer_scope",
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "workload_id": "omop_ancestor_rollup",
+    "reference_engine": "duckdb",
+    "candidate_engine": "pyspark_delta",
+    "reference_row_count": 4,
+    "candidate_row_count": 4,
+    "row_count_delta": 0,
+    "max_monetary_abs_delta": "0.00",
+    "total_billed_delta": "0.00",
+    "total_paid_delta": "0.00",
+    "total_co45_delta": "0.00",
+    "deterministic_content_sha256_match": true,
+    "schema_precision_verified": true,
+    "passed": true
+  },
+  {
+    "workload_id": "rcm_bitemporal_close",
+    "reference_engine": "duckdb",
+    "candidate_engine": "pyspark_delta",
+    "reference_row_count": 2712,
+    "candidate_row_count": 2712,
+    "row_count_delta": 0,
+    "max_monetary_abs_delta": "0.00",
+    "total_billed_delta": "0.00",
+    "total_paid_delta": "0.00",
+    "total_co45_delta": "0.00",
+    "deterministic_content_sha256_match": true,
+    "schema_precision_verified": true,
+    "passed": true
+  },
+  {
+    "workload_id": "rcm_co45_underpayment",
+    "reference_engine": "duckdb",
+    "candidate_engine": "pyspark_delta",
+    "reference_row_count": 559,
+    "candidate_row_count": 559,
+    "row_count_delta": 0,
+    "max_monetary_abs_delta": "0.00",
+    "total_billed_delta": "0.00",
+    "total_paid_delta": "0.00",
+    "total_co45_delta": "0.00",
+    "deterministic_content_sha256_match": true,
+    "schema_precision_verified": true,
+    "passed": true
+  }
+]

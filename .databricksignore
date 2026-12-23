@@ -1,0 +1,30 @@
+# Python & virtual environment artifacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.mypy_cache/
+
+# Frontend dependencies & test suites (pre-built src/app/static/ is kept for deployment)
+frontend/node_modules/
+tests/
+
+# Local data, warehouse & tracking outputs
+data/
+mlruns/
+mlartifacts/
+spark-warehouse/
+derby.log
+metastore_db/
+*.db
+*.sqlite*
+
+# Git, Databricks local state & environment secrets
+.git/
+.databricks/
+.env
+.env.*
+.DS_Store

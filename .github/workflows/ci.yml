@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-build:
+    name: Quality, Offline Tests & Frontend Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked Python dependencies
+        run: uv sync --locked
+
+      - name: Lint Python with Ruff
+        run: uv run ruff check .
+
+      - name: Verify Python formatting with Ruff
+        run: uv run ruff format --check .
+
+      - name: Run strict static type checking with basedpyright
+        run: uv run basedpyright src tests pipelines
+
+      - name: Verify layered architecture contracts
+        run: uv run lint-imports
+
+      - name: Run offline unit and contract test suite
+        run: uv run pytest -v -m "not live"
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Typecheck frontend TypeScript
+        run: npm --prefix frontend run typecheck
+
+      - name: Build frontend static bundle
+        run: npm --prefix frontend run build
+
+      - name: Verify built static bundle and repository hygiene
+        run: |
+          test -f src/app/static/index.html
+          uv run pytest -v -m "not live" tests/m3/test_packaging_and_ci.py
+
+  live-smoke:
+    name: Live Spark/Delta, PostgreSQL 17 & Playwright E2E Smoke
+    needs: quality-and-build
+    runs-on: ubuntu-latest
+    services:
+      lakebase-postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lakebase_admin
+          POSTGRES_PASSWORD: ${{ secrets.CI_LAKEBASE_POSTGRES_PASSWORD || github.run_id }}
+          POSTGRES_DB: lakehouse_apps
+          PGPORT: "5434"
+        ports:
+          - "5434:5434"
+        options: >-
+          --health-cmd="pg_isready -U lakebase_admin -d lakehouse_apps -p 5434"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      LAKEHOUSE_ENV: local
+      LAKEBASE_HOST: 127.0.0.1
+      LAKEBASE_PORT: "5434"
+      LAKEBASE_DB: lakehouse_apps
+      LAKEBASE_AUTH_MODE: password_local
+      LAKEBASE_POSTGRES_USER: lakebase_admin
+      LAKEBASE_POSTGRES_PASSWORD: ${{ secrets.CI_LAKEBASE_POSTGRES_PASSWORD || github.run_id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up OpenJDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked Python dependencies
+        run: uv sync --locked
+
+      - name: Build frontend static bundle for Playwright E2E
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+      - name: Install Playwright Chromium browser
+        run: uv run playwright install --with-deps chromium
+
+      - name: Run live PySpark/Delta parity and benchmark smoke tests
+        run: uv run pytest -v -m live tests/smoke tests/m1 tests/m2/test_benchmark_harness.py
+
+      - name: Run live PostgreSQL 17 RLS and Playwright E2E tests
+        run: uv run pytest -v -m live tests/m3
+
+      - name: Verify zero orphaned Spark JVMs
+        run: |
+          if pgrep -fl '[S]parkSubmit|org\.apache\.[s]park'; then
+            echo "Orphaned Spark JVM detected"
+            exit 1
+          fi

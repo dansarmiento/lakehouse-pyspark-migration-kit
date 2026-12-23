@@ -1,0 +1,13 @@
+resources:
+  apps:
+    migration_workbench:
+      name: "${var.app_name}"
+      description: "Healthcare Lakehouse PySpark Migration, Parity, and Benchmark Workbench"
+      source_code_path: ".."
+      resources:
+        - name: "lakebase-postgres"
+          description: "Lakebase Autoscaling PostgreSQL 17 audit and filter-preset store (lakehouse_apps)"
+          postgres:
+            branch: "projects/${var.lakebase_project}/branches/${var.lakebase_branch}"
+            database: "projects/${var.lakebase_project}/branches/${var.lakebase_branch}/databases/${var.lakebase_db}"
+            permission: CAN_CONNECT_AND_CREATE

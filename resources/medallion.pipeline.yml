@@ -1,0 +1,19 @@
+resources:
+  pipelines:
+    rcm_omop_medallion:
+      name: "[${bundle.target}] lakehouse_healthcare_rcm_omop_medallion"
+      catalog: "${var.catalog}"
+      schema: "${var.schema}"
+      serverless: true
+      continuous: false
+      edition: ADVANCED
+      channel: CURRENT
+      root_path: ".."
+      configuration:
+        spark.sql.ansi.enabled: "true"
+        spark.sql.session.timeZone: "UTC"
+        spark.databricks.delta.properties.defaults.enableDeletionVectors: "true"
+        lakehouse.clustering.unity_catalog_target: "CLUSTER BY AUTO"
+      libraries:
+        - file:
+            path: "../pipelines/rcm_omop_medallion.py"
