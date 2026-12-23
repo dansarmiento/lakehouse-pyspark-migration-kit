@@ -1,4 +1,11 @@
-# Lakehouse PySpark Migration Kit
+# Lakehouse PySpark Migration Kit (`v1.0.0`)
+
+[![CI](https://github.com/dansarmiento/lakehouse-pyspark-migration-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/dansarmiento/lakehouse-pyspark-migration-kit/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![PySpark 3.5 + Delta 3.3](https://img.shields.io/badge/PySpark_3.5_+_Delta_3.3-FF3621?logo=apachespark&logoColor=white)](pyproject.toml)
+[![Cloud Spend $0.00](https://img.shields.io/badge/Cloud_Spend-$0.00-0D9488)](docs/deployment/free_edition_checklist.md)
+[![Parity $0.00 Drift](https://img.shields.io/badge/Parity-$0.00_Drift-0D9488)](docs/migrations/parity_ci_mini_receipts.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0D9488)](LICENSE)
 
 A local-first healthcare analytics migration, parity verification, Spark performance benchmarking, and Databricks Apps workbench kit built for **Revenue Cycle Management (RCM)** and **OMOP Common Data Model (CDM)** workloads.
 
@@ -8,16 +15,61 @@ Every migration workload is proven numerically against single-node DuckDB refere
 
 ## Architecture Overview
 
-### Layered Package Boundaries (`.importlinter`)
+### Layered Package Boundaries (`.importlinter`) & Local Loopback Spine
 
-All Python packages under `src/` enforce a strict unidirectional dependency graph verified automatically by `import-linter`:
+All Python packages under `src/` enforce a strict unidirectional dependency graph verified automatically by `import-linter`, with `src.benchmarks` and `src.migrations` isolated as sibling layers and `src.contracts` completely free of runtime engine imports:
 
-```text
-src.app                           (FastAPI API, OBO fail-closed identity, Lakebase PG17 pool & RLS, DuckDB analytics service)
-  -> src.benchmarks : src.migrations   (Isolated sibling layers: 4-scenario Spark lab | DuckDB/PySpark parity & Lakeflow catalog)
-    -> src.data_gen                    (Deterministic PCG64(202701) Zipfian RCM & 5-level OMOP DAG Parquet generator)
-      -> src.config                    (Environment-driven AppSettings & in-memory Lakebase credential loading)
-        -> src.contracts               (AST-pure Pydantic v2 C1-C8 schemas & @runtime_checkable protocols; zero runtime imports)
+```mermaid
+flowchart TB
+    subgraph L4["L4 · App & Workbench (src.app)"]
+        APP["FastAPI + React/TS SPA · 127.0.0.1:8120 / DATABRICKS_APP_PORT"]
+        OBO["OBO Fail-Closed RLS · Lakebase PG17 Pool"]
+        APP --- OBO
+    end
+
+    subgraph L3["L3 · Isolated Sibling Workloads"]
+        BENCH["src.benchmarks · 4-Scenario Spark 3.5 + Delta 3.3 Lab"]
+        MIG["src.migrations · Lakeflow Transforms & DuckDB Parity"]
+    end
+
+    subgraph L2["L2 · Data Gen & Config"]
+        GEN["src.data_gen · PCG64 1.2M Zipfian RCM + 5-Level OMOP DAG"]
+        CFG["src.config · AppSettings & In-Memory Credentials"]
+        GEN --> CFG
+    end
+
+    subgraph L1["L1 · Frozen Contracts (Zero Runtime Imports)"]
+        CON["src.contracts · AST-Pure C1-C8 Pydantic v2 & 4 Protocols"]
+    end
+
+    subgraph SPINE["Local Loopback Spine"]
+        PG["127.0.0.1:5434 · PG17 lakehouse_apps"]
+        MLF["http://127.0.0.1:5050 · MLflow 3"]
+        SPK["127.0.0.1:4040 · Ephemeral Spark UI"]
+    end
+
+    L4 --> BENCH
+    L4 --> MIG
+    BENCH --> GEN
+    MIG --> GEN
+    CFG --> CON
+
+    OBO -.-> PG
+    BENCH -.-> MLF
+    BENCH -.-> SPK
+    MIG -.-> SPK
+
+    classDef appLayer fill:#111827,stroke:#FF3621,stroke-width:1.5px,color:#F8FAFC
+    classDef workLayer fill:#0F172A,stroke:#0D9488,stroke-width:1.5px,color:#F8FAFC
+    classDef dataLayer fill:#0F172A,stroke:#64748B,stroke-width:1.5px,color:#F8FAFC
+    classDef contractLayer fill:#132030,stroke:#14B8A6,stroke-width:2px,color:#F8FAFC
+    classDef spineNode fill:#1E293B,stroke:#94A3B8,stroke-width:1px,color:#E2E8F0
+
+    class APP,OBO appLayer
+    class BENCH,MIG workLayer
+    class GEN,CFG dataLayer
+    class CON contractLayer
+    class PG,MLF,SPK spineNode
 ```
 
 ### Core Engineering Invariants
@@ -61,6 +113,28 @@ All `9` benchmark variants in [docs/benchmarks/benchmark_1m_receipts.json](docs/
 | `S4_WINDOW_ANALYTICS` | `optimized_window` | `250,000` | `8.86s` | **`1.07x`** (`1.0673x`) | `27,605,687` B (**`-61.2%`**) | `3` shuffle `Exchange` stages (**`-50%`**), single-pass patient window, `BroadcastHashJoin`, zero `SortMergeJoin` |
 
 Sanitized post-execution `EXPLAIN FORMATTED` physical plans for all `9` variants are committed under `docs/benchmarks/plans/`.
+
+---
+
+## Visual Showcase
+
+### Migration Parity Explorer & OMOP Small-Cell Privacy
+
+![Migration Parity Explorer showing 3/3 $0.00 DuckDB-vs-Delta parity receipts, OBO-scoped RCM financials, and OMOP Suppressed (< 10) privacy gates](docs/assets/workbench_parity_explorer.png)
+
+Live `clinic_analyst` session scoped to `SYN-CLN-001` / `SYN-CLN-002` and `SYN-PAY-0001` / `SYN-PAY-0002`, displaying `3/3` `$0.00` DuckDB-vs-Delta SHA-256 parity cards, exact `DECIMAL(18, 2)` financial summaries, and privacy-preserving `Suppressed (< 10)` small-cell redaction on `Sepsis` and `Diabetes mellitus`.
+
+### Spark 3.5 + Delta 3.3 Performance Tuning Lab & EXPLAIN Diff
+
+![Spark 3.5 and Delta 3.3 Performance Tuning Lab displaying 1.2M-row S1-S4 execution telemetry and interactive side-by-side sanitized EXPLAIN FORMATTED diff](docs/assets/workbench_spark_tuning_lab.png)
+
+All `9` OpenJDK 17 `benchmark_1m` telemetry runs (`1.72x` AQE skew speedup, `1.60x` / `-74.7%` broadcast shuffle drop, `71.4%` Liquid Clustering file skipping, `-61.2%` window shuffle cut, `100%` SHA-256 parity) paired with the interactive sanitized `EXPLAIN FORMATTED` diff (`S1_JOIN_SKEW` `baseline` vs `aqe_skew` highlighting `AdaptiveSparkPlan`, `SortMergeJoin (skew=true)`, and `AQEShuffleRead`).
+
+### Fail-Closed OBO Identity & Lakebase PostgreSQL 17 Audit Drawer
+
+![OBO Identity and Lakebase PostgreSQL 17 Audit Drawer showing principal RLS scope, ENV=local 3-persona switcher, and owner-scoped saved records](docs/assets/workbench_obo_lakebase_drawer.png)
+
+Principal identity inspector showing transaction-local `set_config('app.user', owner_email, true)` forced RLS scope grants, the `ENV=local`-only 3-persona switcher (strictly disabled under `DATABRICKS_OBO`), and owner-scoped `USER_FILTER_PRESET` and `PARITY_RUN` Lakebase C7 audit records.
 
 ---
 
@@ -139,5 +213,6 @@ This repository ships production-ready Databricks Asset Bundles (DABs) and Datab
 - `frontend/` — React + TypeScript + Vite workbench SPA (compiles into `src/app/static/`)
 - `pipelines/` — Lakeflow SDP runtime entrypoint (`rcm_omop_medallion.py`)
 - `sql/` — DuckDB reference SQL (`sql/duckdb_reference/`) and Lakebase PostgreSQL 17 DDL (`sql/lakebase_ddl/`)
-- `docs/adr/` — Architecture Decision Records ([ADR-0001](docs/adr/0001-local-pyspark-delta-runtime-and-frozen-contracts.md), [ADR-0002](docs/adr/0002-deterministic-zipfian-skew-and-bitemporal-corpus.md), [ADR-0003](docs/adr/0003-exact-decimal-duckdb-parity-and-lakeflow-portability.md), [ADR-0004](docs/adr/0004-spark-benchmark-telemetry-and-liquid-clustering.md))
-- `docs/milestone_receipts/` — Milestone verification receipts ([M0](docs/milestone_receipts/M0_receipt.md), [M1](docs/milestone_receipts/M1_receipt.md), [M2](docs/milestone_receipts/M2_receipt.md))
+- `docs/assets/` — Live Playwright workbench screenshots (`workbench_parity_explorer.png`, `workbench_spark_tuning_lab.png`, `workbench_obo_lakebase_drawer.png`)
+- `docs/adr/` — Architecture Decision Records ([ADR-0001](docs/adr/0001-local-pyspark-delta-runtime-and-frozen-contracts.md), [ADR-0002](docs/adr/0002-deterministic-zipfian-skew-and-bitemporal-corpus.md), [ADR-0003](docs/adr/0003-exact-decimal-duckdb-parity-and-lakeflow-portability.md), [ADR-0004](docs/adr/0004-spark-benchmark-telemetry-and-liquid-clustering.md), [ADR-0005](docs/adr/0005-databricks-apps-obo-rls-and-zero-secret-boundary.md), [ADR-0006](docs/adr/0006-lakebase-oauth-token-rotation-and-free-edition-packaging.md))
+- `docs/milestone_receipts/` — Milestone verification receipts ([M0](docs/milestone_receipts/M0_receipt.md), [M1](docs/milestone_receipts/M1_receipt.md), [M2](docs/milestone_receipts/M2_receipt.md), [M3](docs/milestone_receipts/M3_receipt.md))
