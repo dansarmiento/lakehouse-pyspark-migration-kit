@@ -1,0 +1,194 @@
+== Physical Plan ==
+* Project (34)
++- * SortMergeJoin LeftOuter (33)
+   :- * Sort (24)
+   :  +- Exchange (23)
+   :     +- * Project (22)
+   :        +- * Project (21)
+   :           +- Window (20)
+   :              +- * Sort (19)
+   :                 +- Exchange (18)
+   :                    +- * Project (17)
+   :                       +- * SortMergeJoin LeftOuter (16)
+   :                          :- * Sort (8)
+   :                          :  +- Exchange (7)
+   :                          :     +- * Project (6)
+   :                          :        +- Window (5)
+   :                          :           +- * Sort (4)
+   :                          :              +- Exchange (3)
+   :                          :                 +- * ColumnarToRow (2)
+   :                          :                    +- Scan parquet  (1)
+   :                          +- * Sort (15)
+   :                             +- * HashAggregate (14)
+   :                                +- Exchange (13)
+   :                                   +- * HashAggregate (12)
+   :                                      +- * Filter (11)
+   :                                         +- * ColumnarToRow (10)
+   :                                            +- Scan parquet  (9)
+   +- * Sort (32)
+      +- * HashAggregate (31)
+         +- Exchange (30)
+            +- * HashAggregate (29)
+               +- * Project (28)
+                  +- * Filter (27)
+                     +- * ColumnarToRow (26)
+                        +- Scan parquet  (25)
+
+
+(1) Scan parquet 
+Output [8]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+ReadSchema: struct<encounter_id:string,synthetic_patient_id:string,clinic_id:string,payer_id:string,care_setting:string,admit_ts:timestamp,discharge_ts:timestamp,readmission_30d_eligible:boolean>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [8]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341]
+
+(3) Exchange
+Input [8]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341]
+Arguments: hashpartitioning(synthetic_patient_id#42334, 32), ENSURE_REQUIREMENTS, [plan_id=14952]
+
+(4) Sort [codegen id : 2]
+Input [8]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341]
+Arguments: [synthetic_patient_id#42334 ASC NULLS FIRST, admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST], false, 0
+
+(5) Window
+Input [8]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341]
+Arguments: [max(discharge_ts#42339) windowspecdefinition(synthetic_patient_id#42334, admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), -1)) AS prev_max_discharge_ts#42441], [synthetic_patient_id#42334], [admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST]
+
+(6) Project [codegen id : 3]
+Output [10]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, CASE WHEN (isnull(prev_max_discharge_ts#42441) OR (admit_ts#42338 >= prev_max_discharge_ts#42441)) THEN 1 ELSE 0 END AS is_new_episode#42453L]
+Input [9]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441]
+
+(7) Exchange
+Input [10]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L]
+Arguments: hashpartitioning(payer_id#42336, 32), ENSURE_REQUIREMENTS, [plan_id=14960]
+
+(8) Sort [codegen id : 4]
+Input [10]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L]
+Arguments: [payer_id#42336 ASC NULLS FIRST], false, 0
+
+(9) Scan parquet 
+Output [2]: [payer_id#42351, contracted_rate_amount#42354]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(payer_id)]
+ReadSchema: struct<payer_id:string,contracted_rate_amount:decimal(18,2)>
+
+(10) ColumnarToRow [codegen id : 5]
+Input [2]: [payer_id#42351, contracted_rate_amount#42354]
+
+(11) Filter [codegen id : 5]
+Input [2]: [payer_id#42351, contracted_rate_amount#42354]
+Condition : isnotnull(payer_id#42351)
+
+(12) HashAggregate [codegen id : 5]
+Input [2]: [payer_id#42351, contracted_rate_amount#42354]
+Keys [1]: [payer_id#42351]
+Functions [2]: [partial_min(contracted_rate_amount#42354), partial_max(contracted_rate_amount#42354)]
+Aggregate Attributes [2]: [min#42673, max#42674]
+Results [3]: [payer_id#42351, min#42675, max#42676]
+
+(13) Exchange
+Input [3]: [payer_id#42351, min#42675, max#42676]
+Arguments: hashpartitioning(payer_id#42351, 32), ENSURE_REQUIREMENTS, [plan_id=14970]
+
+(14) HashAggregate [codegen id : 6]
+Input [3]: [payer_id#42351, min#42675, max#42676]
+Keys [1]: [payer_id#42351]
+Functions [2]: [min(contracted_rate_amount#42354), max(contracted_rate_amount#42354)]
+Aggregate Attributes [2]: [min(contracted_rate_amount#42354)#42406, max(contracted_rate_amount#42354)#42408]
+Results [3]: [payer_id#42351, min(contracted_rate_amount#42354)#42406 AS payer_min_contracted_rate_amount#42407, max(contracted_rate_amount#42354)#42408 AS payer_max_contracted_rate_amount#42409]
+
+(15) Sort [codegen id : 6]
+Input [3]: [payer_id#42351, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+Arguments: [payer_id#42351 ASC NULLS FIRST], false, 0
+
+(16) SortMergeJoin [codegen id : 7]
+Left keys [1]: [payer_id#42336]
+Right keys [1]: [payer_id#42351]
+Join type: LeftOuter
+Join condition: None
+
+(17) Project [codegen id : 7]
+Output [12]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+Input [13]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_id#42351, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+
+(18) Exchange
+Input [12]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+Arguments: hashpartitioning(synthetic_patient_id#42334, 32), ENSURE_REQUIREMENTS, [plan_id=14979]
+
+(19) Sort [codegen id : 8]
+Input [12]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+Arguments: [synthetic_patient_id#42334 ASC NULLS FIRST, admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST], false, 0
+
+(20) Window
+Input [12]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409]
+Arguments: [sum(is_new_episode#42453L) windowspecdefinition(synthetic_patient_id#42334, admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS _we0#42480L], [synthetic_patient_id#42334], [admit_ts#42338 ASC NULLS FIRST, discharge_ts#42339 ASC NULLS FIRST, encounter_id#42333 ASC NULLS FIRST]
+
+(21) Project [codegen id : 9]
+Output [14]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, _we0#42480L AS episode_seq#42479L, CASE WHEN ((is_new_episode#42453L = 1) AND isnotnull(prev_max_discharge_ts#42441)) THEN (unix_timestamp(admit_ts#42338, yyyy-MM-dd HH:mm:ss, Some(UTC), true) - unix_timestamp(prev_max_discharge_ts#42441, yyyy-MM-dd HH:mm:ss, Some(UTC), true)) END AS _gap_seconds#42495L]
+Input [13]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, _we0#42480L]
+
+(22) Project [codegen id : 9]
+Output [15]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, episode_seq#42479L, CASE WHEN isnotnull(_gap_seconds#42495L) THEN (_gap_seconds#42495L div 86400) END AS readmission_gap_days#42511L, (((((readmission_30d_eligible#42341 AND (is_new_episode#42453L = 1)) AND isnotnull(_gap_seconds#42495L)) AND (_gap_seconds#42495L >= 0)) AND (_gap_seconds#42495L <= 2592000)) <=> true) AS is_readmission_30d#42528]
+Input [14]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, episode_seq#42479L, _gap_seconds#42495L]
+
+(23) Exchange
+Input [15]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, episode_seq#42479L, readmission_gap_days#42511L, is_readmission_30d#42528]
+Arguments: hashpartitioning(synthetic_patient_id#42334, payer_id#42336, 32), ENSURE_REQUIREMENTS, [plan_id=14988]
+
+(24) Sort [codegen id : 10]
+Input [15]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, episode_seq#42479L, readmission_gap_days#42511L, is_readmission_30d#42528]
+Arguments: [synthetic_patient_id#42334 ASC NULLS FIRST, payer_id#42336 ASC NULLS FIRST], false, 0
+
+(25) Scan parquet 
+Output [4]: [synthetic_patient_id#42366, payer_id#42368, valid_to#42375, paid_amount#42378]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>, ... 8 entries]
+PushedFilters: [IsNull(valid_to), IsNotNull(synthetic_patient_id), IsNotNull(payer_id)]
+ReadSchema: struct<synthetic_patient_id:string,payer_id:string,valid_to:timestamp,paid_amount:decimal(18,2)>
+
+(26) ColumnarToRow [codegen id : 11]
+Input [4]: [synthetic_patient_id#42366, payer_id#42368, valid_to#42375, paid_amount#42378]
+
+(27) Filter [codegen id : 11]
+Input [4]: [synthetic_patient_id#42366, payer_id#42368, valid_to#42375, paid_amount#42378]
+Condition : ((isnull(valid_to#42375) AND isnotnull(synthetic_patient_id#42366)) AND isnotnull(payer_id#42368))
+
+(28) Project [codegen id : 11]
+Output [3]: [synthetic_patient_id#42366, payer_id#42368, paid_amount#42378]
+Input [4]: [synthetic_patient_id#42366, payer_id#42368, valid_to#42375, paid_amount#42378]
+
+(29) HashAggregate [codegen id : 11]
+Input [3]: [synthetic_patient_id#42366, payer_id#42368, paid_amount#42378]
+Keys [2]: [synthetic_patient_id#42366, payer_id#42368]
+Functions [2]: [partial_count(1), partial_sum(paid_amount#42378)]
+Aggregate Attributes [3]: [count#42677L, sum#42678, isEmpty#42679]
+Results [5]: [synthetic_patient_id#42366, payer_id#42368, count#42680L, sum#42681, isEmpty#42682]
+
+(30) Exchange
+Input [5]: [synthetic_patient_id#42366, payer_id#42368, count#42680L, sum#42681, isEmpty#42682]
+Arguments: hashpartitioning(synthetic_patient_id#42366, payer_id#42368, 32), ENSURE_REQUIREMENTS, [plan_id=14999]
+
+(31) HashAggregate [codegen id : 12]
+Input [5]: [synthetic_patient_id#42366, payer_id#42368, count#42680L, sum#42681, isEmpty#42682]
+Keys [2]: [synthetic_patient_id#42366, payer_id#42368]
+Functions [2]: [count(1), sum(paid_amount#42378)]
+Aggregate Attributes [2]: [count(1)#42432L, sum(paid_amount#42378)#42434]
+Results [4]: [synthetic_patient_id#42366, payer_id#42368, count(1)#42432L AS patient_payer_claim_count#42433L, cast(sum(paid_amount#42378)#42434 as decimal(18,2)) AS patient_payer_total_paid_amount#42435]
+
+(32) Sort [codegen id : 12]
+Input [4]: [synthetic_patient_id#42366, payer_id#42368, patient_payer_claim_count#42433L, patient_payer_total_paid_amount#42435]
+Arguments: [synthetic_patient_id#42366 ASC NULLS FIRST, payer_id#42368 ASC NULLS FIRST], false, 0
+
+(33) SortMergeJoin [codegen id : 13]
+Left keys [2]: [synthetic_patient_id#42334, payer_id#42336]
+Right keys [2]: [synthetic_patient_id#42366, payer_id#42368]
+Join type: LeftOuter
+Join condition: None
+
+(34) Project [codegen id : 13]
+Output [17]: [encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, payer_id#42336, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, episode_seq#42479L, readmission_gap_days#42511L, is_readmission_30d#42528, coalesce(payer_min_contracted_rate_amount#42407, 0.00) AS payer_min_contracted_rate_amount#42580, coalesce(payer_max_contracted_rate_amount#42409, 0.00) AS payer_max_contracted_rate_amount#42599, coalesce(patient_payer_claim_count#42433L, 0) AS patient_payer_claim_count#42618L, coalesce(patient_payer_total_paid_amount#42435, 0.00) AS patient_payer_total_paid_amount#42637]
+Input [19]: [payer_id#42336, encounter_id#42333, synthetic_patient_id#42334, clinic_id#42335, care_setting#42337, admit_ts#42338, discharge_ts#42339, readmission_30d_eligible#42341, prev_max_discharge_ts#42441, is_new_episode#42453L, payer_min_contracted_rate_amount#42407, payer_max_contracted_rate_amount#42409, episode_seq#42479L, readmission_gap_days#42511L, is_readmission_30d#42528, synthetic_patient_id#42366, payer_id#42368, patient_payer_claim_count#42433L, patient_payer_total_paid_amount#42435]
+

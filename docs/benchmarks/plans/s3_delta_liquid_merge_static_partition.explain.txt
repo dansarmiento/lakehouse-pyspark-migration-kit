@@ -1,0 +1,126 @@
+== Physical Plan ==
+AdaptiveSparkPlan (21)
++- == Final Plan ==
+   * Sort (13)
+   +- AQEShuffleRead (12)
+      +- ShuffleQueryStage (11), Statistics(sizeInBytes=57.5 KiB, rowCount=409)
+         +- Exchange (10)
+            +- * HashAggregate (9)
+               +- AQEShuffleRead (8)
+                  +- ShuffleQueryStage (7), Statistics(sizeInBytes=95.9 KiB, rowCount=409)
+                     +- Exchange (6)
+                        +- * HashAggregate (5)
+                           +- * Project (4)
+                              +- * Filter (3)
+                                 +- * ColumnarToRow (2)
+                                    +- Scan parquet  (1)
++- == Initial Plan ==
+   Sort (20)
+   +- Exchange (19)
+      +- HashAggregate (18)
+         +- Exchange (17)
+            +- HashAggregate (16)
+               +- Project (15)
+                  +- Filter (14)
+                     +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+Batched: true
+Location: PreparedDeltaFileIndex [<REDACTED_PATH>]
+PartitionFilters: [isnotnull(clinic_id#20624), (clinic_id#20624 = SYN-CLN-001)]
+PushedFilters: [IsNotNull(payer_id), EqualTo(payer_id,SYN-PAY-0003), IsNull(valid_to)]
+ReadSchema: struct<payer_id:string,provider_id:string,valid_to:timestamp,billed_amount:decimal(18,2),allowed_amount:decimal(18,2),paid_amount:decimal(18,2),contractual_adj_amount:decimal(18,2),underpayment_flag:boolean>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+
+(3) Filter [codegen id : 1]
+Input [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+Condition : ((isnotnull(payer_id#20625) AND (payer_id#20625 = SYN-PAY-0003)) AND isnull(valid_to#20632))
+
+(4) Project [codegen id : 1]
+Output [9]: [clinic_id#20624, payer_id#20625, provider_id#20626, close_month#20630, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638]
+Input [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+
+(5) HashAggregate [codegen id : 1]
+Input [9]: [clinic_id#20624, payer_id#20625, provider_id#20626, close_month#20630, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638]
+Keys [4]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626]
+Functions [6]: [partial_count(1), partial_sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END), partial_sum(billed_amount#20633), partial_sum(allowed_amount#20634), partial_sum(paid_amount#20635), partial_sum(contractual_adj_amount#20636)]
+Aggregate Attributes [10]: [count#20785L, sum#20786L, sum#20787, isEmpty#20788, sum#20789, isEmpty#20790, sum#20791, isEmpty#20792, sum#20793, isEmpty#20794]
+Results [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+
+(6) Exchange
+Input [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Arguments: hashpartitioning(close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, 32), ENSURE_REQUIREMENTS, [plan_id=8754]
+
+(7) ShuffleQueryStage
+Output [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Arguments: 0
+
+(8) AQEShuffleRead
+Input [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Arguments: coalesced
+
+(9) HashAggregate [codegen id : 2]
+Input [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Keys [4]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626]
+Functions [6]: [count(1), sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END), sum(billed_amount#20633), sum(allowed_amount#20634), sum(paid_amount#20635), sum(contractual_adj_amount#20636)]
+Aggregate Attributes [6]: [count(1)#20674L, sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END)#20676L, sum(billed_amount#20633)#20678, sum(allowed_amount#20634)#20680, sum(paid_amount#20635)#20682, sum(contractual_adj_amount#20636)#20684]
+Results [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count(1)#20674L AS claim_line_count#20675L, sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END)#20676L AS underpaid_claim_count#20677L, coalesce(cast(sum(billed_amount#20633)#20678 as decimal(18,2)), 0.00) AS total_billed_amount#20679, coalesce(cast(sum(allowed_amount#20634)#20680 as decimal(18,2)), 0.00) AS total_allowed_amount#20681, coalesce(cast(sum(paid_amount#20635)#20682 as decimal(18,2)), 0.00) AS total_paid_amount#20683, coalesce(cast(sum(contractual_adj_amount#20636)#20684 as decimal(18,2)), 0.00) AS total_contractual_adj_amount#20685]
+
+(10) Exchange
+Input [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: rangepartitioning(close_month#20630 ASC NULLS FIRST, payer_id#20625 ASC NULLS FIRST, clinic_id#20624 ASC NULLS FIRST, provider_id#20626 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=8786]
+
+(11) ShuffleQueryStage
+Output [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: 1
+
+(12) AQEShuffleRead
+Input [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: coalesced
+
+(13) Sort [codegen id : 3]
+Input [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: [close_month#20630 ASC NULLS FIRST, payer_id#20625 ASC NULLS FIRST, clinic_id#20624 ASC NULLS FIRST, provider_id#20626 ASC NULLS FIRST], true, 0
+
+(14) Filter
+Input [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+Condition : ((isnotnull(payer_id#20625) AND (payer_id#20625 = SYN-PAY-0003)) AND isnull(valid_to#20632))
+
+(15) Project
+Output [9]: [clinic_id#20624, payer_id#20625, provider_id#20626, close_month#20630, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638]
+Input [10]: [payer_id#20625, provider_id#20626, valid_to#20632, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638, close_month#20630, clinic_id#20624]
+
+(16) HashAggregate
+Input [9]: [clinic_id#20624, payer_id#20625, provider_id#20626, close_month#20630, billed_amount#20633, allowed_amount#20634, paid_amount#20635, contractual_adj_amount#20636, underpayment_flag#20638]
+Keys [4]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626]
+Functions [6]: [partial_count(1), partial_sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END), partial_sum(billed_amount#20633), partial_sum(allowed_amount#20634), partial_sum(paid_amount#20635), partial_sum(contractual_adj_amount#20636)]
+Aggregate Attributes [10]: [count#20785L, sum#20786L, sum#20787, isEmpty#20788, sum#20789, isEmpty#20790, sum#20791, isEmpty#20792, sum#20793, isEmpty#20794]
+Results [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+
+(17) Exchange
+Input [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Arguments: hashpartitioning(close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, 32), ENSURE_REQUIREMENTS, [plan_id=8725]
+
+(18) HashAggregate
+Input [14]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count#20795L, sum#20796L, sum#20797, isEmpty#20798, sum#20799, isEmpty#20800, sum#20801, isEmpty#20802, sum#20803, isEmpty#20804]
+Keys [4]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626]
+Functions [6]: [count(1), sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END), sum(billed_amount#20633), sum(allowed_amount#20634), sum(paid_amount#20635), sum(contractual_adj_amount#20636)]
+Aggregate Attributes [6]: [count(1)#20674L, sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END)#20676L, sum(billed_amount#20633)#20678, sum(allowed_amount#20634)#20680, sum(paid_amount#20635)#20682, sum(contractual_adj_amount#20636)#20684]
+Results [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, count(1)#20674L AS claim_line_count#20675L, sum(CASE WHEN underpayment_flag#20638 THEN 1 ELSE 0 END)#20676L AS underpaid_claim_count#20677L, coalesce(cast(sum(billed_amount#20633)#20678 as decimal(18,2)), 0.00) AS total_billed_amount#20679, coalesce(cast(sum(allowed_amount#20634)#20680 as decimal(18,2)), 0.00) AS total_allowed_amount#20681, coalesce(cast(sum(paid_amount#20635)#20682 as decimal(18,2)), 0.00) AS total_paid_amount#20683, coalesce(cast(sum(contractual_adj_amount#20636)#20684 as decimal(18,2)), 0.00) AS total_contractual_adj_amount#20685]
+
+(19) Exchange
+Input [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: rangepartitioning(close_month#20630 ASC NULLS FIRST, payer_id#20625 ASC NULLS FIRST, clinic_id#20624 ASC NULLS FIRST, provider_id#20626 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=8728]
+
+(20) Sort
+Input [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: [close_month#20630 ASC NULLS FIRST, payer_id#20625 ASC NULLS FIRST, clinic_id#20624 ASC NULLS FIRST, provider_id#20626 ASC NULLS FIRST], true, 0
+
+(21) AdaptiveSparkPlan
+Output [10]: [close_month#20630, payer_id#20625, clinic_id#20624, provider_id#20626, claim_line_count#20675L, underpaid_claim_count#20677L, total_billed_amount#20679, total_allowed_amount#20681, total_paid_amount#20683, total_contractual_adj_amount#20685]
+Arguments: isFinalPlan=true
+

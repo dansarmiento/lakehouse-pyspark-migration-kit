@@ -1,0 +1,378 @@
+== Physical Plan ==
+* Sort (64)
++- Exchange (63)
+   +- * Project (62)
+      +- * SortMergeJoin LeftOuter (61)
+         :- * Project (34)
+         :  +- * SortMergeJoin LeftOuter (33)
+         :     :- SortAggregate (9)
+         :     :  +- * Sort (8)
+         :     :     +- Exchange (7)
+         :     :        +- SortAggregate (6)
+         :     :           +- * Sort (5)
+         :     :              +- * Project (4)
+         :     :                 +- * Filter (3)
+         :     :                    +- * ColumnarToRow (2)
+         :     :                       +- Scan parquet  (1)
+         :     +- * Sort (32)
+         :        +- * HashAggregate (31)
+         :           +- Exchange (30)
+         :              +- * HashAggregate (29)
+         :                 +- * HashAggregate (28)
+         :                    +- Exchange (27)
+         :                       +- * HashAggregate (26)
+         :                          +- * Expand (25)
+         :                             +- * Project (24)
+         :                                +- * SortMergeJoin Inner (23)
+         :                                   :- * Sort (14)
+         :                                   :  +- Exchange (13)
+         :                                   :     +- * Filter (12)
+         :                                   :        +- * ColumnarToRow (11)
+         :                                   :           +- Scan parquet  (10)
+         :                                   +- * Sort (22)
+         :                                      +- Exchange (21)
+         :                                         +- * HashAggregate (20)
+         :                                            +- Exchange (19)
+         :                                               +- * HashAggregate (18)
+         :                                                  +- * Filter (17)
+         :                                                     +- * ColumnarToRow (16)
+         :                                                        +- Scan parquet  (15)
+         +- * Sort (60)
+            +- * HashAggregate (59)
+               +- Exchange (58)
+                  +- * HashAggregate (57)
+                     +- * Project (56)
+                        +- * SortMergeJoin Inner (55)
+                           :- * Sort (40)
+                           :  +- Exchange (39)
+                           :     +- * Project (38)
+                           :        +- * Filter (37)
+                           :           +- * ColumnarToRow (36)
+                           :              +- Scan parquet  (35)
+                           +- * Sort (54)
+                              +- Exchange (53)
+                                 +- * HashAggregate (52)
+                                    +- Exchange (51)
+                                       +- * HashAggregate (50)
+                                          +- * Project (49)
+                                             +- * SortMergeJoin Inner (48)
+                                                :- * Sort (45)
+                                                :  +- Exchange (44)
+                                                :     +- * Filter (43)
+                                                :        +- * ColumnarToRow (42)
+                                                :           +- Scan parquet  (41)
+                                                +- * Sort (47)
+                                                   +- ReusedExchange (46)
+
+
+(1) Scan parquet 
+Output [3]: [concept_id#1081L, concept_name#1082, vocabulary_version#1090]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(vocabulary_version), EqualTo(vocabulary_version,v2027.01-SYN), In(concept_id, [132797,201820,255573,316139])]
+ReadSchema: struct<concept_id:bigint,concept_name:string,vocabulary_version:string>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [concept_id#1081L, concept_name#1082, vocabulary_version#1090]
+
+(3) Filter [codegen id : 1]
+Input [3]: [concept_id#1081L, concept_name#1082, vocabulary_version#1090]
+Condition : ((isnotnull(vocabulary_version#1090) AND (vocabulary_version#1090 = v2027.01-SYN)) AND concept_id#1081L IN (201820,316139,255573,132797))
+
+(4) Project [codegen id : 1]
+Output [2]: [concept_id#1081L, concept_name#1082]
+Input [3]: [concept_id#1081L, concept_name#1082, vocabulary_version#1090]
+
+(5) Sort [codegen id : 1]
+Input [2]: [concept_id#1081L, concept_name#1082]
+Arguments: [concept_id#1081L ASC NULLS FIRST], false, 0
+
+(6) SortAggregate
+Input [2]: [concept_id#1081L, concept_name#1082]
+Keys [1]: [concept_id#1081L]
+Functions [1]: [partial_first(concept_name#1082, false)]
+Aggregate Attributes [2]: [first#1240, valueSet#1241]
+Results [3]: [concept_id#1081L, first#1242, valueSet#1243]
+
+(7) Exchange
+Input [3]: [concept_id#1081L, first#1242, valueSet#1243]
+Arguments: hashpartitioning(concept_id#1081L, 32), ENSURE_REQUIREMENTS, [plan_id=928]
+
+(8) Sort [codegen id : 2]
+Input [3]: [concept_id#1081L, first#1242, valueSet#1243]
+Arguments: [concept_id#1081L ASC NULLS FIRST], false, 0
+
+(9) SortAggregate
+Input [3]: [concept_id#1081L, first#1242, valueSet#1243]
+Keys [1]: [concept_id#1081L]
+Functions [1]: [first(concept_name#1082, false)]
+Aggregate Attributes [1]: [first(concept_name#1082)()#1218]
+Results [2]: [concept_id#1081L AS ancestor_concept_id#1110L, first(concept_name#1082)()#1218 AS ancestor_concept_name#1111]
+
+(10) Scan parquet 
+Output [3]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(primary_concept_id)]
+ReadSchema: struct<encounter_id:string,synthetic_patient_id:string,primary_concept_id:bigint>
+
+(11) ColumnarToRow [codegen id : 3]
+Input [3]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L]
+
+(12) Filter [codegen id : 3]
+Input [3]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L]
+Condition : isnotnull(primary_concept_id#1036L)
+
+(13) Exchange
+Input [3]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L]
+Arguments: hashpartitioning(primary_concept_id#1036L, 32), ENSURE_REQUIREMENTS, [plan_id=938]
+
+(14) Sort [codegen id : 4]
+Input [3]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L]
+Arguments: [primary_concept_id#1036L ASC NULLS FIRST], false, 0
+
+(15) Scan parquet 
+Output [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [In(ancestor_concept_id, [132797,201820,255573,316139]), IsNotNull(descendant_concept_id), IsNotNull(ancestor_concept_id)]
+ReadSchema: struct<ancestor_concept_id:bigint,descendant_concept_id:bigint>
+
+(16) ColumnarToRow [codegen id : 5]
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+
+(17) Filter [codegen id : 5]
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Condition : ((ancestor_concept_id#1101L IN (201820,316139,255573,132797) AND isnotnull(descendant_concept_id#1102L)) AND isnotnull(ancestor_concept_id#1101L))
+
+(18) HashAggregate [codegen id : 5]
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Keys [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Functions: []
+Aggregate Attributes: []
+Results [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+
+(19) Exchange
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Arguments: hashpartitioning(ancestor_concept_id#1101L, descendant_concept_id#1102L, 32), ENSURE_REQUIREMENTS, [plan_id=948]
+
+(20) HashAggregate [codegen id : 6]
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Keys [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Functions: []
+Aggregate Attributes: []
+Results [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+
+(21) Exchange
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Arguments: hashpartitioning(descendant_concept_id#1102L, 32), ENSURE_REQUIREMENTS, [plan_id=952]
+
+(22) Sort [codegen id : 7]
+Input [2]: [ancestor_concept_id#1101L, descendant_concept_id#1102L]
+Arguments: [descendant_concept_id#1102L ASC NULLS FIRST], false, 0
+
+(23) SortMergeJoin [codegen id : 8]
+Left keys [1]: [primary_concept_id#1036L]
+Right keys [1]: [descendant_concept_id#1102L]
+Join type: Inner
+Join condition: None
+
+(24) Project [codegen id : 8]
+Output [4]: [ancestor_concept_id#1101L, descendant_concept_id#1102L, synthetic_patient_id#1030, encounter_id#1029]
+Input [5]: [encounter_id#1029, synthetic_patient_id#1030, primary_concept_id#1036L, ancestor_concept_id#1101L, descendant_concept_id#1102L]
+
+(25) Expand [codegen id : 8]
+Input [4]: [ancestor_concept_id#1101L, descendant_concept_id#1102L, synthetic_patient_id#1030, encounter_id#1029]
+Arguments: [[ancestor_concept_id#1101L, descendant_concept_id#1102L, null, null, 1], [ancestor_concept_id#1101L, null, synthetic_patient_id#1030, null, 2], [ancestor_concept_id#1101L, null, null, encounter_id#1029, 3]], [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+
+(26) HashAggregate [codegen id : 8]
+Input [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Keys [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Functions: []
+Aggregate Attributes: []
+Results [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+
+(27) Exchange
+Input [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Arguments: hashpartitioning(ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236, 32), ENSURE_REQUIREMENTS, [plan_id=962]
+
+(28) HashAggregate [codegen id : 9]
+Input [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Keys [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Functions: []
+Aggregate Attributes: []
+Results [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+
+(29) HashAggregate [codegen id : 9]
+Input [5]: [ancestor_concept_id#1101L, descendant_concept_id#1237L, synthetic_patient_id#1238, encounter_id#1239, gid#1236]
+Keys [1]: [ancestor_concept_id#1101L]
+Functions [3]: [partial_count(descendant_concept_id#1237L) FILTER (WHERE (gid#1236 = 1)), partial_count(synthetic_patient_id#1238) FILTER (WHERE (gid#1236 = 2)), partial_count(encounter_id#1239) FILTER (WHERE (gid#1236 = 3))]
+Aggregate Attributes [3]: [count#1244L, count#1245L, count#1246L]
+Results [4]: [ancestor_concept_id#1101L, count#1247L, count#1248L, count#1249L]
+
+(30) Exchange
+Input [4]: [ancestor_concept_id#1101L, count#1247L, count#1248L, count#1249L]
+Arguments: hashpartitioning(ancestor_concept_id#1101L, 32), ENSURE_REQUIREMENTS, [plan_id=967]
+
+(31) HashAggregate [codegen id : 10]
+Input [4]: [ancestor_concept_id#1101L, count#1247L, count#1248L, count#1249L]
+Keys [1]: [ancestor_concept_id#1101L]
+Functions [3]: [count(descendant_concept_id#1237L), count(synthetic_patient_id#1238), count(encounter_id#1239)]
+Aggregate Attributes [3]: [count(descendant_concept_id#1237L)#1152L, count(synthetic_patient_id#1238)#1153L, count(encounter_id#1239)#1154L]
+Results [4]: [ancestor_concept_id#1101L, count(descendant_concept_id#1237L)#1152L AS _matched_descendant_concepts#1149L, count(synthetic_patient_id#1238)#1153L AS _raw_patient_count#1150L, count(encounter_id#1239)#1154L AS _encounter_count#1151L]
+
+(32) Sort [codegen id : 10]
+Input [4]: [ancestor_concept_id#1101L, _matched_descendant_concepts#1149L, _raw_patient_count#1150L, _encounter_count#1151L]
+Arguments: [ancestor_concept_id#1101L ASC NULLS FIRST], false, 0
+
+(33) SortMergeJoin [codegen id : 11]
+Left keys [1]: [ancestor_concept_id#1110L]
+Right keys [1]: [ancestor_concept_id#1101L]
+Join type: LeftOuter
+Join condition: None
+
+(34) Project [codegen id : 11]
+Output [5]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, _matched_descendant_concepts#1149L, _raw_patient_count#1150L, _encounter_count#1151L]
+Input [6]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, ancestor_concept_id#1101L, _matched_descendant_concepts#1149L, _raw_patient_count#1150L, _encounter_count#1151L]
+
+(35) Scan parquet 
+Output [3]: [synthetic_patient_id#1048, valid_to#1057, paid_amount#1060]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>, ... 8 entries]
+PushedFilters: [IsNull(valid_to), IsNotNull(synthetic_patient_id)]
+ReadSchema: struct<synthetic_patient_id:string,valid_to:timestamp,paid_amount:decimal(18,2)>
+
+(36) ColumnarToRow [codegen id : 12]
+Input [3]: [synthetic_patient_id#1048, valid_to#1057, paid_amount#1060]
+
+(37) Filter [codegen id : 12]
+Input [3]: [synthetic_patient_id#1048, valid_to#1057, paid_amount#1060]
+Condition : (isnull(valid_to#1057) AND isnotnull(synthetic_patient_id#1048))
+
+(38) Project [codegen id : 12]
+Output [2]: [synthetic_patient_id#1048, paid_amount#1060]
+Input [3]: [synthetic_patient_id#1048, valid_to#1057, paid_amount#1060]
+
+(39) Exchange
+Input [2]: [synthetic_patient_id#1048, paid_amount#1060]
+Arguments: hashpartitioning(synthetic_patient_id#1048, 32), ENSURE_REQUIREMENTS, [plan_id=982]
+
+(40) Sort [codegen id : 13]
+Input [2]: [synthetic_patient_id#1048, paid_amount#1060]
+Arguments: [synthetic_patient_id#1048 ASC NULLS FIRST], false, 0
+
+(41) Scan parquet 
+Output [2]: [synthetic_patient_id#1177, primary_concept_id#1183L]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(primary_concept_id), IsNotNull(synthetic_patient_id)]
+ReadSchema: struct<synthetic_patient_id:string,primary_concept_id:bigint>
+
+(42) ColumnarToRow [codegen id : 14]
+Input [2]: [synthetic_patient_id#1177, primary_concept_id#1183L]
+
+(43) Filter [codegen id : 14]
+Input [2]: [synthetic_patient_id#1177, primary_concept_id#1183L]
+Condition : (isnotnull(primary_concept_id#1183L) AND isnotnull(synthetic_patient_id#1177))
+
+(44) Exchange
+Input [2]: [synthetic_patient_id#1177, primary_concept_id#1183L]
+Arguments: hashpartitioning(primary_concept_id#1183L, 32), ENSURE_REQUIREMENTS, [plan_id=991]
+
+(45) Sort [codegen id : 15]
+Input [2]: [synthetic_patient_id#1177, primary_concept_id#1183L]
+Arguments: [primary_concept_id#1183L ASC NULLS FIRST], false, 0
+
+(46) ReusedExchange [Reuses operator id: 21]
+Output [2]: [ancestor_concept_id#1185L, descendant_concept_id#1186L]
+
+(47) Sort [codegen id : 18]
+Input [2]: [ancestor_concept_id#1185L, descendant_concept_id#1186L]
+Arguments: [descendant_concept_id#1186L ASC NULLS FIRST], false, 0
+
+(48) SortMergeJoin [codegen id : 19]
+Left keys [1]: [primary_concept_id#1183L]
+Right keys [1]: [descendant_concept_id#1186L]
+Join type: Inner
+Join condition: None
+
+(49) Project [codegen id : 19]
+Output [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Input [4]: [synthetic_patient_id#1177, primary_concept_id#1183L, ancestor_concept_id#1185L, descendant_concept_id#1186L]
+
+(50) HashAggregate [codegen id : 19]
+Input [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Keys [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Functions: []
+Aggregate Attributes: []
+Results [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+
+(51) Exchange
+Input [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Arguments: hashpartitioning(ancestor_concept_id#1185L, synthetic_patient_id#1177, 32), ENSURE_REQUIREMENTS, [plan_id=1155]
+
+(52) HashAggregate [codegen id : 20]
+Input [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Keys [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Functions: []
+Aggregate Attributes: []
+Results [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+
+(53) Exchange
+Input [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Arguments: hashpartitioning(synthetic_patient_id#1177, 32), ENSURE_REQUIREMENTS, [plan_id=1178]
+
+(54) Sort [codegen id : 21]
+Input [2]: [ancestor_concept_id#1185L, synthetic_patient_id#1177]
+Arguments: [synthetic_patient_id#1177 ASC NULLS FIRST], false, 0
+
+(55) SortMergeJoin [codegen id : 22]
+Left keys [1]: [synthetic_patient_id#1048]
+Right keys [1]: [synthetic_patient_id#1177]
+Join type: Inner
+Join condition: None
+
+(56) Project [codegen id : 22]
+Output [2]: [paid_amount#1060, ancestor_concept_id#1185L]
+Input [4]: [synthetic_patient_id#1048, paid_amount#1060, ancestor_concept_id#1185L, synthetic_patient_id#1177]
+
+(57) HashAggregate [codegen id : 22]
+Input [2]: [paid_amount#1060, ancestor_concept_id#1185L]
+Keys [1]: [ancestor_concept_id#1185L]
+Functions [1]: [partial_sum(paid_amount#1060)]
+Aggregate Attributes [2]: [sum#1250, isEmpty#1251]
+Results [3]: [ancestor_concept_id#1185L, sum#1252, isEmpty#1253]
+
+(58) Exchange
+Input [3]: [ancestor_concept_id#1185L, sum#1252, isEmpty#1253]
+Arguments: hashpartitioning(ancestor_concept_id#1185L, 32), ENSURE_REQUIREMENTS, [plan_id=1193]
+
+(59) HashAggregate [codegen id : 23]
+Input [3]: [ancestor_concept_id#1185L, sum#1252, isEmpty#1253]
+Keys [1]: [ancestor_concept_id#1185L]
+Functions [1]: [sum(paid_amount#1060)]
+Aggregate Attributes [1]: [sum(paid_amount#1060)#1167]
+Results [2]: [ancestor_concept_id#1185L, cast(coalesce(sum(paid_amount#1060)#1167, 0.00) as decimal(18,2)) AS _total_paid_amount#1168]
+
+(60) Sort [codegen id : 23]
+Input [2]: [ancestor_concept_id#1185L, _total_paid_amount#1168]
+Arguments: [ancestor_concept_id#1185L ASC NULLS FIRST], false, 0
+
+(61) SortMergeJoin [codegen id : 24]
+Left keys [1]: [ancestor_concept_id#1110L]
+Right keys [1]: [ancestor_concept_id#1185L]
+Join type: LeftOuter
+Join condition: None
+
+(62) Project [codegen id : 24]
+Output [7]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, coalesce(_matched_descendant_concepts#1149L, 0) AS matched_descendant_concepts#1199L, CASE WHEN ((coalesce(_raw_patient_count#1150L, 0) > 0) AND (coalesce(_raw_patient_count#1150L, 0) < 10)) THEN null ELSE coalesce(_raw_patient_count#1150L, 0) END AS distinct_patient_count#1200L, ((coalesce(_raw_patient_count#1150L, 0) > 0) AND (coalesce(_raw_patient_count#1150L, 0) < 10)) AS suppressed#1201, coalesce(_encounter_count#1151L, 0) AS encounter_count#1202L, coalesce(_total_paid_amount#1168, 0.00) AS total_paid_amount#1203]
+Input [7]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, _matched_descendant_concepts#1149L, _raw_patient_count#1150L, _encounter_count#1151L, ancestor_concept_id#1185L, _total_paid_amount#1168]
+
+(63) Exchange
+Input [7]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, matched_descendant_concepts#1199L, distinct_patient_count#1200L, suppressed#1201, encounter_count#1202L, total_paid_amount#1203]
+Arguments: rangepartitioning(ancestor_concept_id#1110L ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=1221]
+
+(64) Sort [codegen id : 25]
+Input [7]: [ancestor_concept_id#1110L, ancestor_concept_name#1111, matched_descendant_concepts#1199L, distinct_patient_count#1200L, suppressed#1201, encounter_count#1202L, total_paid_amount#1203]
+Arguments: [ancestor_concept_id#1110L ASC NULLS FIRST], true, 0
+

@@ -1,0 +1,120 @@
+== Physical Plan ==
+* Sort (21)
++- Exchange (20)
+   +- * HashAggregate (19)
+      +- Exchange (18)
+         +- * HashAggregate (17)
+            +- * Project (16)
+               +- * Project (15)
+                  +- * SortMergeJoin Inner (14)
+                     :- * Sort (6)
+                     :  +- Exchange (5)
+                     :     +- * Project (4)
+                     :        +- * Filter (3)
+                     :           +- * ColumnarToRow (2)
+                     :              +- Scan parquet  (1)
+                     +- * Sort (13)
+                        +- Exchange (12)
+                           +- * Generate (11)
+                              +- * Project (10)
+                                 +- * Filter (9)
+                                    +- * ColumnarToRow (8)
+                                       +- Scan parquet  (7)
+
+
+(1) Scan parquet 
+Output [12]: [claim_line_id#309, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, close_month#317, valid_to#319, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, carc_code#324]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>, ... 8 entries]
+PushedFilters: [IsNull(valid_to), IsNotNull(payer_provider_key), IsNotNull(service_date)]
+ReadSchema: struct<claim_line_id:string,payer_id:string,provider_id:string,payer_provider_key:string,service_date:date,close_month:string,valid_to:timestamp,billed_amount:decimal(18,2),allowed_amount:decimal(18,2),paid_amount:decimal(18,2),contractual_adj_amount:decimal(18,2),carc_code:string>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [12]: [claim_line_id#309, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, close_month#317, valid_to#319, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, carc_code#324]
+
+(3) Filter [codegen id : 1]
+Input [12]: [claim_line_id#309, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, close_month#317, valid_to#319, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, carc_code#324]
+Condition : (((isnull(valid_to#319) AND isnotnull(payer_provider_key#314)) AND isnotnull(pmod(hash(claim_line_id#309, 42), 16))) AND isnotnull(service_date#315))
+
+(4) Project [codegen id : 1]
+Output [12]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, carc_code#324, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, pmod(hash(claim_line_id#309, 42), 16) AS _salt_bucket#391]
+Input [12]: [claim_line_id#309, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, close_month#317, valid_to#319, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, carc_code#324]
+
+(5) Exchange
+Input [12]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, carc_code#324, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, _salt_bucket#391]
+Arguments: hashpartitioning(payer_provider_key#314, _salt_bucket#391, 32), ENSURE_REQUIREMENTS, [plan_id=222]
+
+(6) Sort [codegen id : 2]
+Input [12]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, carc_code#324, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, _salt_bucket#391]
+Arguments: [payer_provider_key#314 ASC NULLS FIRST, _salt_bucket#391 ASC NULLS FIRST], false, 0
+
+(7) Scan parquet 
+Output [5]: [payer_provider_key#345, contracted_rate_amount#346, underpayment_tolerance_amount#347, effective_from#348, effective_to#349]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(payer_provider_key), IsNotNull(effective_from), IsNotNull(effective_to)]
+ReadSchema: struct<payer_provider_key:string,contracted_rate_amount:decimal(18,2),underpayment_tolerance_amount:decimal(18,2),effective_from:date,effective_to:date>
+
+(8) ColumnarToRow [codegen id : 3]
+Input [5]: [payer_provider_key#345, contracted_rate_amount#346, underpayment_tolerance_amount#347, effective_from#348, effective_to#349]
+
+(9) Filter [codegen id : 3]
+Input [5]: [payer_provider_key#345, contracted_rate_amount#346, underpayment_tolerance_amount#347, effective_from#348, effective_to#349]
+Condition : ((isnotnull(payer_provider_key#345) AND isnotnull(effective_from#348)) AND isnotnull(effective_to#349))
+
+(10) Project [codegen id : 3]
+Output [5]: [payer_provider_key#345 AS _fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, effective_from#348 AS _fee_effective_from#383, effective_to#349 AS _fee_effective_to#384]
+Input [5]: [payer_provider_key#345, contracted_rate_amount#346, underpayment_tolerance_amount#347, effective_from#348, effective_to#349]
+
+(11) Generate [codegen id : 3]
+Input [5]: [_fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, _fee_effective_from#383, _fee_effective_to#384]
+Arguments: explode(org.apache.spark.sql.catalyst.expressions.UnsafeArrayData@f1dd012b), [_fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, _fee_effective_from#383, _fee_effective_to#384], false, [_fee_salt_bucket#405]
+
+(12) Exchange
+Input [6]: [_fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, _fee_effective_from#383, _fee_effective_to#384, _fee_salt_bucket#405]
+Arguments: hashpartitioning(_fee_payer_provider_key#380, _fee_salt_bucket#405, 32), ENSURE_REQUIREMENTS, [plan_id=233]
+
+(13) Sort [codegen id : 4]
+Input [6]: [_fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, _fee_effective_from#383, _fee_effective_to#384, _fee_salt_bucket#405]
+Arguments: [_fee_payer_provider_key#380 ASC NULLS FIRST, _fee_salt_bucket#405 ASC NULLS FIRST], false, 0
+
+(14) SortMergeJoin [codegen id : 5]
+Left keys [2]: [payer_provider_key#314, _salt_bucket#391]
+Right keys [2]: [_fee_payer_provider_key#380, _fee_salt_bucket#405]
+Join type: Inner
+Join condition: ((service_date#315 >= _fee_effective_from#383) AND (service_date#315 <= _fee_effective_to#384))
+
+(15) Project [codegen id : 5]
+Output [12]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, contracted_rate_amount#346, underpayment_tolerance_amount#347, CASE WHEN ((carc_code#324 = CO-45) AND (allowed_amount#321 > paid_amount#322)) THEN cast((allowed_amount#321 - paid_amount#322) as decimal(18,2)) ELSE 0.00 END AS underpayment_shortfall#461]
+Input [18]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, service_date#315, carc_code#324, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, _salt_bucket#391, _fee_payer_provider_key#380, contracted_rate_amount#346, underpayment_tolerance_amount#347, _fee_effective_from#383, _fee_effective_to#384, _fee_salt_bucket#405]
+
+(16) Project [codegen id : 5]
+Output [13]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, contracted_rate_amount#346, underpayment_shortfall#461, CASE WHEN (underpayment_shortfall#461 > 0.00) THEN 1 ELSE 0 END AS is_underpaid_flag#476L, CASE WHEN (underpayment_shortfall#461 > underpayment_tolerance_amount#347) THEN 1 ELSE 0 END AS exceeds_tolerance_flag#492L]
+Input [12]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, contracted_rate_amount#346, underpayment_tolerance_amount#347, underpayment_shortfall#461]
+
+(17) HashAggregate [codegen id : 5]
+Input [13]: [claim_line_id#309, close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, billed_amount#320, allowed_amount#321, paid_amount#322, contractual_adj_amount#323, contracted_rate_amount#346, underpayment_shortfall#461, is_underpaid_flag#476L, exceeds_tolerance_flag#492L]
+Keys [4]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314]
+Functions [9]: [partial_count(claim_line_id#309), partial_sum(is_underpaid_flag#476L), partial_sum(exceeds_tolerance_flag#492L), partial_sum(billed_amount#320), partial_sum(allowed_amount#321), partial_sum(paid_amount#322), partial_sum(contractual_adj_amount#323), partial_sum(underpayment_shortfall#461), partial_sum(contracted_rate_amount#346)]
+Aggregate Attributes [15]: [count#569L, sum#570L, sum#571L, sum#572, isEmpty#573, sum#574, isEmpty#575, sum#576, isEmpty#577, sum#578, isEmpty#579, sum#580, isEmpty#581, sum#582, isEmpty#583]
+Results [19]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, count#584L, sum#585L, sum#586L, sum#587, isEmpty#588, sum#589, isEmpty#590, sum#591, isEmpty#592, sum#593, isEmpty#594, sum#595, isEmpty#596, sum#597, isEmpty#598]
+
+(18) Exchange
+Input [19]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, count#584L, sum#585L, sum#586L, sum#587, isEmpty#588, sum#589, isEmpty#590, sum#591, isEmpty#592, sum#593, isEmpty#594, sum#595, isEmpty#596, sum#597, isEmpty#598]
+Arguments: hashpartitioning(close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, 32), ENSURE_REQUIREMENTS, [plan_id=243]
+
+(19) HashAggregate [codegen id : 6]
+Input [19]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, count#584L, sum#585L, sum#586L, sum#587, isEmpty#588, sum#589, isEmpty#590, sum#591, isEmpty#592, sum#593, isEmpty#594, sum#595, isEmpty#596, sum#597, isEmpty#598]
+Keys [4]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314]
+Functions [9]: [count(claim_line_id#309), sum(is_underpaid_flag#476L), sum(exceeds_tolerance_flag#492L), sum(billed_amount#320), sum(allowed_amount#321), sum(paid_amount#322), sum(contractual_adj_amount#323), sum(underpayment_shortfall#461), sum(contracted_rate_amount#346)]
+Aggregate Attributes [9]: [count(claim_line_id#309)#525L, sum(is_underpaid_flag#476L)#527L, sum(exceeds_tolerance_flag#492L)#529L, sum(billed_amount#320)#531, sum(allowed_amount#321)#533, sum(paid_amount#322)#535, sum(contractual_adj_amount#323)#537, sum(underpayment_shortfall#461)#539, sum(contracted_rate_amount#346)#541]
+Results [13]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, count(claim_line_id#309)#525L AS claim_line_count#526L, sum(is_underpaid_flag#476L)#527L AS underpaid_claim_count#528L, sum(exceeds_tolerance_flag#492L)#529L AS exceeds_tolerance_claim_count#530L, cast(sum(billed_amount#320)#531 as decimal(18,2)) AS total_billed_amount#532, cast(sum(allowed_amount#321)#533 as decimal(18,2)) AS total_allowed_amount#534, cast(sum(paid_amount#322)#535 as decimal(18,2)) AS total_paid_amount#536, cast(sum(contractual_adj_amount#323)#537 as decimal(18,2)) AS total_contractual_adj_amount#538, cast(sum(underpayment_shortfall#461)#539 as decimal(18,2)) AS total_underpayment_shortfall_amount#540, cast(sum(contracted_rate_amount#346)#541 as decimal(18,2)) AS total_contracted_rate_amount#542]
+
+(20) Exchange
+Input [13]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, claim_line_count#526L, underpaid_claim_count#528L, exceeds_tolerance_claim_count#530L, total_billed_amount#532, total_allowed_amount#534, total_paid_amount#536, total_contractual_adj_amount#538, total_underpayment_shortfall_amount#540, total_contracted_rate_amount#542]
+Arguments: rangepartitioning(close_month#317 ASC NULLS FIRST, payer_id#312 ASC NULLS FIRST, provider_id#313 ASC NULLS FIRST, payer_provider_key#314 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=247]
+
+(21) Sort [codegen id : 7]
+Input [13]: [close_month#317, payer_id#312, provider_id#313, payer_provider_key#314, claim_line_count#526L, underpaid_claim_count#528L, exceeds_tolerance_claim_count#530L, total_billed_amount#532, total_allowed_amount#534, total_paid_amount#536, total_contractual_adj_amount#538, total_underpayment_shortfall_amount#540, total_contracted_rate_amount#542]
+Arguments: [close_month#317 ASC NULLS FIRST, payer_id#312 ASC NULLS FIRST, provider_id#313 ASC NULLS FIRST, payer_provider_key#314 ASC NULLS FIRST], true, 0
+

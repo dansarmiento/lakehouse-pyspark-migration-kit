@@ -1,0 +1,340 @@
+== Physical Plan ==
+AdaptiveSparkPlan (59)
++- == Final Plan ==
+   * Project (36)
+   +- * BroadcastHashJoin LeftOuter BuildRight (35)
+      :- * Project (23)
+      :  +- * BroadcastHashJoin LeftOuter BuildRight (22)
+      :     :- * Project (11)
+      :     :  +- * Project (10)
+      :     :     +- Window (9)
+      :     :        +- * Project (8)
+      :     :           +- Window (7)
+      :     :              +- * Sort (6)
+      :     :                 +- AQEShuffleRead (5)
+      :     :                    +- ShuffleQueryStage (4), Statistics(sizeInBytes=35.8 MiB, rowCount=2.50E+5)
+      :     :                       +- Exchange (3)
+      :     :                          +- * ColumnarToRow (2)
+      :     :                             +- Scan parquet  (1)
+      :     +- BroadcastQueryStage (21), Statistics(sizeInBytes=64.0 MiB, rowCount=50)
+      :        +- BroadcastExchange (20)
+      :           +- * HashAggregate (19)
+      :              +- AQEShuffleRead (18)
+      :                 +- ShuffleQueryStage (17), Statistics(sizeInBytes=2.3 KiB, rowCount=50)
+      :                    +- Exchange (16)
+      :                       +- * HashAggregate (15)
+      :                          +- * Filter (14)
+      :                             +- * ColumnarToRow (13)
+      :                                +- Scan parquet  (12)
+      +- BroadcastQueryStage (34), Statistics(sizeInBytes=80.0 MiB, rowCount=3.36E+5)
+         +- BroadcastExchange (33)
+            +- * HashAggregate (32)
+               +- AQEShuffleRead (31)
+                  +- ShuffleQueryStage (30), Statistics(sizeInBytes=64.8 MiB, rowCount=7.08E+5)
+                     +- Exchange (29)
+                        +- * HashAggregate (28)
+                           +- * Project (27)
+                              +- * Filter (26)
+                                 +- * ColumnarToRow (25)
+                                    +- Scan parquet  (24)
++- == Initial Plan ==
+   Project (58)
+   +- BroadcastHashJoin LeftOuter BuildRight (57)
+      :- Project (50)
+      :  +- BroadcastHashJoin LeftOuter BuildRight (49)
+      :     :- Project (43)
+      :     :  +- Project (42)
+      :     :     +- Window (41)
+      :     :        +- Project (40)
+      :     :           +- Window (39)
+      :     :              +- Sort (38)
+      :     :                 +- Exchange (37)
+      :     :                    +- Scan parquet  (1)
+      :     +- BroadcastExchange (48)
+      :        +- HashAggregate (47)
+      :           +- Exchange (46)
+      :              +- HashAggregate (45)
+      :                 +- Filter (44)
+      :                    +- Scan parquet  (12)
+      +- BroadcastExchange (56)
+         +- HashAggregate (55)
+            +- Exchange (54)
+               +- HashAggregate (53)
+                  +- Project (52)
+                     +- Filter (51)
+                        +- Scan parquet  (24)
+
+
+(1) Scan parquet 
+Output [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+ReadSchema: struct<encounter_id:string,synthetic_patient_id:string,clinic_id:string,payer_id:string,care_setting:string,admit_ts:timestamp,discharge_ts:timestamp,readmission_30d_eligible:boolean>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+
+(3) Exchange
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: hashpartitioning(synthetic_patient_id#42756, 32), ENSURE_REQUIREMENTS, [plan_id=15184]
+
+(4) ShuffleQueryStage
+Output [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: 0
+
+(5) AQEShuffleRead
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: coalesced
+
+(6) Sort [codegen id : 6]
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: [synthetic_patient_id#42756 ASC NULLS FIRST, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST], false, 0
+
+(7) Window
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: [max(discharge_ts#42761) windowspecdefinition(synthetic_patient_id#42756, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), -1)) AS prev_max_discharge_ts#42860], [synthetic_patient_id#42756], [admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST]
+
+(8) Project [codegen id : 7]
+Output [10]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, CASE WHEN (isnull(prev_max_discharge_ts#42860) OR (admit_ts#42760 >= prev_max_discharge_ts#42860)) THEN 1 ELSE 0 END AS is_new_episode#42870L]
+Input [9]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860]
+
+(9) Window
+Input [10]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L]
+Arguments: [sum(is_new_episode#42870L) windowspecdefinition(synthetic_patient_id#42756, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS _we0#42883L], [synthetic_patient_id#42756], [admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST]
+
+(10) Project [codegen id : 8]
+Output [12]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, _we0#42883L AS episode_seq#42882L, CASE WHEN ((is_new_episode#42870L = 1) AND isnotnull(prev_max_discharge_ts#42860)) THEN (unix_timestamp(admit_ts#42760, yyyy-MM-dd HH:mm:ss, Some(UTC), true) - unix_timestamp(prev_max_discharge_ts#42860, yyyy-MM-dd HH:mm:ss, Some(UTC), true)) END AS _gap_seconds#42895L]
+Input [11]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, _we0#42883L]
+
+(11) Project [codegen id : 8]
+Output [13]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, CASE WHEN isnotnull(_gap_seconds#42895L) THEN (_gap_seconds#42895L div 86400) END AS readmission_gap_days#42908L, (((((readmission_30d_eligible#42763 AND (is_new_episode#42870L = 1)) AND isnotnull(_gap_seconds#42895L)) AND (_gap_seconds#42895L >= 0)) AND (_gap_seconds#42895L <= 2592000)) <=> true) AS is_readmission_30d#42922]
+Input [12]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, _gap_seconds#42895L]
+
+(12) Scan parquet 
+Output [2]: [payer_id#42773, contracted_rate_amount#42776]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>]
+PushedFilters: [IsNotNull(payer_id)]
+ReadSchema: struct<payer_id:string,contracted_rate_amount:decimal(18,2)>
+
+(13) ColumnarToRow [codegen id : 2]
+Input [2]: [payer_id#42773, contracted_rate_amount#42776]
+
+(14) Filter [codegen id : 2]
+Input [2]: [payer_id#42773, contracted_rate_amount#42776]
+Condition : isnotnull(payer_id#42773)
+
+(15) HashAggregate [codegen id : 2]
+Input [2]: [payer_id#42773, contracted_rate_amount#42776]
+Keys [1]: [payer_id#42773]
+Functions [2]: [partial_min(contracted_rate_amount#42776), partial_max(contracted_rate_amount#42776)]
+Aggregate Attributes [2]: [min#43071, max#43072]
+Results [3]: [payer_id#42773, min#43073, max#43074]
+
+(16) Exchange
+Input [3]: [payer_id#42773, min#43073, max#43074]
+Arguments: hashpartitioning(payer_id#42773, 32), ENSURE_REQUIREMENTS, [plan_id=15216]
+
+(17) ShuffleQueryStage
+Output [3]: [payer_id#42773, min#43073, max#43074]
+Arguments: 1
+
+(18) AQEShuffleRead
+Input [3]: [payer_id#42773, min#43073, max#43074]
+Arguments: coalesced
+
+(19) HashAggregate [codegen id : 4]
+Input [3]: [payer_id#42773, min#43073, max#43074]
+Keys [1]: [payer_id#42773]
+Functions [2]: [min(contracted_rate_amount#42776), max(contracted_rate_amount#42776)]
+Aggregate Attributes [2]: [min(contracted_rate_amount#42776)#42840, max(contracted_rate_amount#42776)#42842]
+Results [3]: [payer_id#42773, min(contracted_rate_amount#42776)#42840 AS payer_min_contracted_rate_amount#42841, max(contracted_rate_amount#42776)#42842 AS payer_max_contracted_rate_amount#42843]
+
+(20) BroadcastExchange
+Input [3]: [payer_id#42773, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=15326]
+
+(21) BroadcastQueryStage
+Output [3]: [payer_id#42773, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+Arguments: 3
+
+(22) BroadcastHashJoin [codegen id : 8]
+Left keys [1]: [payer_id#42758]
+Right keys [1]: [payer_id#42773]
+Join type: LeftOuter
+Join condition: None
+
+(23) Project [codegen id : 8]
+Output [15]: [payer_id#42758, encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+Input [16]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_id#42773, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+
+(24) Scan parquet 
+Output [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+Batched: true
+Location: InMemoryFileIndex [<REDACTED_PATH>, ... 8 entries]
+PushedFilters: [IsNull(valid_to), IsNotNull(synthetic_patient_id), IsNotNull(payer_id)]
+ReadSchema: struct<synthetic_patient_id:string,payer_id:string,valid_to:timestamp,paid_amount:decimal(18,2)>
+
+(25) ColumnarToRow [codegen id : 3]
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+
+(26) Filter [codegen id : 3]
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+Condition : ((isnull(valid_to#42797) AND isnotnull(synthetic_patient_id#42788)) AND isnotnull(payer_id#42790))
+
+(27) Project [codegen id : 3]
+Output [3]: [synthetic_patient_id#42788, payer_id#42790, paid_amount#42800]
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+
+(28) HashAggregate [codegen id : 3]
+Input [3]: [synthetic_patient_id#42788, payer_id#42790, paid_amount#42800]
+Keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Functions [2]: [partial_count(1), partial_sum(paid_amount#42800)]
+Aggregate Attributes [3]: [count#43075L, sum#43076, isEmpty#43077]
+Results [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+
+(29) Exchange
+Input [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Arguments: hashpartitioning(synthetic_patient_id#42788, payer_id#42790, 32), ENSURE_REQUIREMENTS, [plan_id=15254]
+
+(30) ShuffleQueryStage
+Output [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Arguments: 2
+
+(31) AQEShuffleRead
+Input [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Arguments: coalesced
+
+(32) HashAggregate [codegen id : 5]
+Input [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Functions [2]: [count(1), sum(paid_amount#42800)]
+Aggregate Attributes [2]: [count(1)#42851L, sum(paid_amount#42800)#42853]
+Results [4]: [synthetic_patient_id#42788, payer_id#42790, count(1)#42851L AS patient_payer_claim_count#42852L, cast(sum(paid_amount#42800)#42853 as decimal(18,2)) AS patient_payer_total_paid_amount#42854]
+
+(33) BroadcastExchange
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, patient_payer_claim_count#42852L, patient_payer_total_paid_amount#42854]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true], input[1, string, true]),false), [plan_id=15479]
+
+(34) BroadcastQueryStage
+Output [4]: [synthetic_patient_id#42788, payer_id#42790, patient_payer_claim_count#42852L, patient_payer_total_paid_amount#42854]
+Arguments: 4
+
+(35) BroadcastHashJoin [codegen id : 8]
+Left keys [2]: [synthetic_patient_id#42756, payer_id#42758]
+Right keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Join type: LeftOuter
+Join condition: None
+
+(36) Project [codegen id : 8]
+Output [17]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, coalesce(payer_min_contracted_rate_amount#42841, 0.00) AS payer_min_contracted_rate_amount#42982, coalesce(payer_max_contracted_rate_amount#42843, 0.00) AS payer_max_contracted_rate_amount#43000, coalesce(patient_payer_claim_count#42852L, 0) AS patient_payer_claim_count#43018L, coalesce(patient_payer_total_paid_amount#42854, 0.00) AS patient_payer_total_paid_amount#43036]
+Input [19]: [payer_id#42758, encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843, synthetic_patient_id#42788, payer_id#42790, patient_payer_claim_count#42852L, patient_payer_total_paid_amount#42854]
+
+(37) Exchange
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: hashpartitioning(synthetic_patient_id#42756, 32), ENSURE_REQUIREMENTS, [plan_id=15157]
+
+(38) Sort
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: [synthetic_patient_id#42756 ASC NULLS FIRST, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST], false, 0
+
+(39) Window
+Input [8]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763]
+Arguments: [max(discharge_ts#42761) windowspecdefinition(synthetic_patient_id#42756, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), -1)) AS prev_max_discharge_ts#42860], [synthetic_patient_id#42756], [admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST]
+
+(40) Project
+Output [10]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, CASE WHEN (isnull(prev_max_discharge_ts#42860) OR (admit_ts#42760 >= prev_max_discharge_ts#42860)) THEN 1 ELSE 0 END AS is_new_episode#42870L]
+Input [9]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860]
+
+(41) Window
+Input [10]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L]
+Arguments: [sum(is_new_episode#42870L) windowspecdefinition(synthetic_patient_id#42756, admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS _we0#42883L], [synthetic_patient_id#42756], [admit_ts#42760 ASC NULLS FIRST, discharge_ts#42761 ASC NULLS FIRST, encounter_id#42755 ASC NULLS FIRST]
+
+(42) Project
+Output [12]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, _we0#42883L AS episode_seq#42882L, CASE WHEN ((is_new_episode#42870L = 1) AND isnotnull(prev_max_discharge_ts#42860)) THEN (unix_timestamp(admit_ts#42760, yyyy-MM-dd HH:mm:ss, Some(UTC), true) - unix_timestamp(prev_max_discharge_ts#42860, yyyy-MM-dd HH:mm:ss, Some(UTC), true)) END AS _gap_seconds#42895L]
+Input [11]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, _we0#42883L]
+
+(43) Project
+Output [13]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, CASE WHEN isnotnull(_gap_seconds#42895L) THEN (_gap_seconds#42895L div 86400) END AS readmission_gap_days#42908L, (((((readmission_30d_eligible#42763 AND (is_new_episode#42870L = 1)) AND isnotnull(_gap_seconds#42895L)) AND (_gap_seconds#42895L >= 0)) AND (_gap_seconds#42895L <= 2592000)) <=> true) AS is_readmission_30d#42922]
+Input [12]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, _gap_seconds#42895L]
+
+(44) Filter
+Input [2]: [payer_id#42773, contracted_rate_amount#42776]
+Condition : isnotnull(payer_id#42773)
+
+(45) HashAggregate
+Input [2]: [payer_id#42773, contracted_rate_amount#42776]
+Keys [1]: [payer_id#42773]
+Functions [2]: [partial_min(contracted_rate_amount#42776), partial_max(contracted_rate_amount#42776)]
+Aggregate Attributes [2]: [min#43071, max#43072]
+Results [3]: [payer_id#42773, min#43073, max#43074]
+
+(46) Exchange
+Input [3]: [payer_id#42773, min#43073, max#43074]
+Arguments: hashpartitioning(payer_id#42773, 32), ENSURE_REQUIREMENTS, [plan_id=15164]
+
+(47) HashAggregate
+Input [3]: [payer_id#42773, min#43073, max#43074]
+Keys [1]: [payer_id#42773]
+Functions [2]: [min(contracted_rate_amount#42776), max(contracted_rate_amount#42776)]
+Aggregate Attributes [2]: [min(contracted_rate_amount#42776)#42840, max(contracted_rate_amount#42776)#42842]
+Results [3]: [payer_id#42773, min(contracted_rate_amount#42776)#42840 AS payer_min_contracted_rate_amount#42841, max(contracted_rate_amount#42776)#42842 AS payer_max_contracted_rate_amount#42843]
+
+(48) BroadcastExchange
+Input [3]: [payer_id#42773, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=15167]
+
+(49) BroadcastHashJoin
+Left keys [1]: [payer_id#42758]
+Right keys [1]: [payer_id#42773]
+Join type: LeftOuter
+Join condition: None
+
+(50) Project
+Output [15]: [payer_id#42758, encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+Input [16]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_id#42773, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843]
+
+(51) Filter
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+Condition : ((isnull(valid_to#42797) AND isnotnull(synthetic_patient_id#42788)) AND isnotnull(payer_id#42790))
+
+(52) Project
+Output [3]: [synthetic_patient_id#42788, payer_id#42790, paid_amount#42800]
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, valid_to#42797, paid_amount#42800]
+
+(53) HashAggregate
+Input [3]: [synthetic_patient_id#42788, payer_id#42790, paid_amount#42800]
+Keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Functions [2]: [partial_count(1), partial_sum(paid_amount#42800)]
+Aggregate Attributes [3]: [count#43075L, sum#43076, isEmpty#43077]
+Results [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+
+(54) Exchange
+Input [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Arguments: hashpartitioning(synthetic_patient_id#42788, payer_id#42790, 32), ENSURE_REQUIREMENTS, [plan_id=15170]
+
+(55) HashAggregate
+Input [5]: [synthetic_patient_id#42788, payer_id#42790, count#43078L, sum#43079, isEmpty#43080]
+Keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Functions [2]: [count(1), sum(paid_amount#42800)]
+Aggregate Attributes [2]: [count(1)#42851L, sum(paid_amount#42800)#42853]
+Results [4]: [synthetic_patient_id#42788, payer_id#42790, count(1)#42851L AS patient_payer_claim_count#42852L, cast(sum(paid_amount#42800)#42853 as decimal(18,2)) AS patient_payer_total_paid_amount#42854]
+
+(56) BroadcastExchange
+Input [4]: [synthetic_patient_id#42788, payer_id#42790, patient_payer_claim_count#42852L, patient_payer_total_paid_amount#42854]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true], input[1, string, true]),false), [plan_id=15173]
+
+(57) BroadcastHashJoin
+Left keys [2]: [synthetic_patient_id#42756, payer_id#42758]
+Right keys [2]: [synthetic_patient_id#42788, payer_id#42790]
+Join type: LeftOuter
+Join condition: None
+
+(58) Project
+Output [17]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, coalesce(payer_min_contracted_rate_amount#42841, 0.00) AS payer_min_contracted_rate_amount#42982, coalesce(payer_max_contracted_rate_amount#42843, 0.00) AS payer_max_contracted_rate_amount#43000, coalesce(patient_payer_claim_count#42852L, 0) AS patient_payer_claim_count#43018L, coalesce(patient_payer_total_paid_amount#42854, 0.00) AS patient_payer_total_paid_amount#43036]
+Input [19]: [payer_id#42758, encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_min_contracted_rate_amount#42841, payer_max_contracted_rate_amount#42843, synthetic_patient_id#42788, payer_id#42790, patient_payer_claim_count#42852L, patient_payer_total_paid_amount#42854]
+
+(59) AdaptiveSparkPlan
+Output [17]: [encounter_id#42755, synthetic_patient_id#42756, clinic_id#42757, payer_id#42758, care_setting#42759, admit_ts#42760, discharge_ts#42761, readmission_30d_eligible#42763, prev_max_discharge_ts#42860, is_new_episode#42870L, episode_seq#42882L, readmission_gap_days#42908L, is_readmission_30d#42922, payer_min_contracted_rate_amount#42982, payer_max_contracted_rate_amount#43000, patient_payer_claim_count#43018L, patient_payer_total_paid_amount#43036]
+Arguments: isFinalPlan=true
+
